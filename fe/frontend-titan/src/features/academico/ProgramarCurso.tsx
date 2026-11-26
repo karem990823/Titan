@@ -26,6 +26,7 @@ function ProgramarCurso({ onToast }: ProgramarCursoProps) {
   const [form, setForm] = useState<FormState>({ id_curso: "", id_usuario: "", fecha: "", hora: "", cupos: "" });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+  const hoy = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
     apiFetch<Curso[]>(`${API_CURSOS}/lista-cursos`).then(setCursos).catch(() => {});
@@ -45,6 +46,7 @@ function ProgramarCurso({ onToast }: ProgramarCursoProps) {
     if (!form.id_curso) e.id_curso = "Selecciona un tipo de curso.";
     if (!form.id_usuario) e.id_usuario = "Selecciona un instructor.";
     if (!form.fecha) e.fecha = "Selecciona una fecha.";
+    else if (form.fecha < hoy) e.fecha = "La fecha no puede ser anterior a hoy.";
     if (!form.hora) e.hora = "Selecciona una hora.";
     if (!form.cupos || parseInt(form.cupos) < 1) e.cupos = "El cupo debe ser mayor a 0.";
     return e;
@@ -134,7 +136,7 @@ function ProgramarCurso({ onToast }: ProgramarCursoProps) {
 
         <div className="grid grid-cols-2 gap-x-gap-lg">
           <Field label="Fecha" required error={errors.fecha}>
-            <input type="date" value={form.fecha}
+            <input type="date" value={form.fecha} min={hoy}
               onChange={(e) => setForm({ ...form, fecha: e.target.value })}
               style={inputStyle} />
           </Field>

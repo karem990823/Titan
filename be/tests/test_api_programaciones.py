@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from tests.helpers import crear_programacion, crear_trabajador_apto
 
@@ -89,6 +89,46 @@ def test_programar_curso_rechaza_el_horario_ocupado_del_instructor(
     detalle = res.json()["detail"]
     assert detalle["success"] is False
     assert detalle["error"] == "El instructor ya tiene un curso en ese horario"
+
+
+def test_programar_curso_rechaza_una_fecha_anterior_a_hoy(
+    client, instructor, instructor_token, curso
+):
+    ayer = (date.today() - timedelta(days=1)).isoformat()
+
+    res = client.post(
+        "/api/programaciones/",
+        json={
+            "id_curso": curso.id_curso,
+            "id_usuario": instructor.id_usuario,
+            "fecha": ayer,
+            "hora": "09:00:00",
+            "cupos": 5,
+        },
+        headers=_headers(instructor_token),
+    )
+
+    assert res.status_code == 422
+
+
+def test_programar_curso_acepta_la_fecha_de_hoy(
+    client, instructor, instructor_token, curso
+):
+    hoy = date.today().isoformat()
+
+    res = client.post(
+        "/api/programaciones/",
+        json={
+            "id_curso": curso.id_curso,
+            "id_usuario": instructor.id_usuario,
+            "fecha": hoy,
+            "hora": "09:00:00",
+            "cupos": 5,
+        },
+        headers=_headers(instructor_token),
+    )
+
+    assert res.status_code == 200
 
 
 def test_programar_curso_rechaza_un_usuario_que_no_es_instructor(
