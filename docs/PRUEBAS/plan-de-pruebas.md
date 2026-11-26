@@ -23,7 +23,7 @@ Verificar que las reglas de negocio, los contratos de la API y los flujos críti
 
 - Pruebas de carga/rendimiento (concurrencia más allá del caso puntual de sobreventa de cupos, que sí se prueba).
 - Pruebas de seguridad formales tipo pentesting (solo se cubre lo que aparece como efecto colateral de probar el contrato de errores: que no se filtren stack traces ni SQL en las respuestas).
-- El prototipo de IoT (bonificación), si se llega a construir, tendrá su propio plan.
+- El prototipo de IoT (bonificación) tiene pruebas propias en `be/tests/test_api_iot.py`; el detalle de diseño está en [`docs/IOT/simulacion-iot.md`](../IOT/simulacion-iot.md), no en este plan.
 - Pantallas de solo lectura sin lógica condicional (se prioriza cubrir primero las que sí tienen reglas: formularios, validaciones, estados).
 
 ## 3. Niveles de prueba
@@ -49,11 +49,11 @@ Ningún nivel de prueba toca la base de datos de desarrollo (`titan`, puerto 330
 
 | | Backend | Frontend | E2E |
 |---|---|---|---|
-| Pruebas | 110 (91 unitarias/API + 19 de integración) | 52 | 18 |
-| Cobertura real | 46% | 10% | — (no aplica cobertura de línea a E2E) |
+| Pruebas | 116 (97 unitarias/API + 19 de integración) | 52 | 18 |
+| Cobertura real | 47% | 13% | — (no aplica cobertura de línea a E2E) |
 | Meta del programa | 80% | 80% | — |
 
-**180 pruebas automatizadas en total, todas en verde** (ver comando exacto para correr cada suite en el [README](../../README.md#pruebas)). La brecha hacia el 80% de cobertura está documentada y priorizada en [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](../REFLEXION/reflexion-backends-y-deuda-tecnica.md).
+**186 pruebas automatizadas en total, todas en verde** (ver comando exacto para correr cada suite en el [README](../../README.md#pruebas)). La brecha hacia el 80% de cobertura está documentada y priorizada en [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](../REFLEXION/reflexion-backends-y-deuda-tecnica.md).
 
 ## 6. Datos de prueba
 

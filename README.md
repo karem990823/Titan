@@ -152,13 +152,24 @@ cd fe/frontend-titan && pnpm test
 cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test
 ```
 
-174 pruebas automatizadas en total:
+186 pruebas automatizadas en total:
 
-- **Backend (110)**: 91 unitarias/API (reglas de negocio de inscripción — cupos, duplicados, aptitud médica, reentrenamiento, trabajador ajeno a la empresa —, concurrencia, autenticación y seguridad, límite de intentos de login, validación de identificación de empresa/independiente, CRUD de usuarios, alertas de vencimiento) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **46%**.
-- **Frontend (46)**: validaciones puras (contraseña, correo), componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW (éxito, 500, 422, respuesta no JSON). Cobertura real: **10%**.
+- **Backend (116)**: 97 unitarias/API (reglas de negocio de inscripción — cupos, duplicados, aptitud médica, reentrenamiento, trabajador ajeno a la empresa —, concurrencia, autenticación y seguridad, límite de intentos de login, validación de identificación de empresa/independiente, CRUD de usuarios, alertas de vencimiento, evento de sensor IoT simulado) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **47%**.
+- **Frontend (52)**: validaciones puras (contraseña, correo), componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW (éxito, 500, 422, respuesta no JSON). Cobertura real: **13%**.
 - **E2E (18)**: flujos completos en navegador — consulta pública de certificados, login de empresa, registro de trabajadores, y estados difíciles de provocar con el backend real simulados con `page.route` (caído, vacío, inválido).
 
 La cobertura todavía está lejos de la meta del programa (80% en frontend y backend) — ver la deuda técnica priorizada en [`docs/REFLEXION/`](./docs/REFLEXION). El detalle de quién probó qué capa cada semana, y los hallazgos encontrados en el proceso, está en [`docs/matriz-rotacion.md`](./docs/matriz-rotacion.md).
+
+## Bonificación: sensor IoT simulado
+
+TITAN incluye la simulación de un sensor de arnés (sin hardware real disponible para esta entrega) que reporta caídas o desconexiones del punto de anclaje: el backend recibe el evento en `POST /api/iot/eventos` y, si es anómalo, abre automáticamente un incidente en el módulo de Incidentes ya existente.
+
+```bash
+# Con el stack levantado (./scripts/start.sh)
+python scripts/simulador_iot.py --trabajador 1 --once
+```
+
+Detalle de diseño, por qué HTTP+API key en vez de MQTT, y las pruebas que lo cubren, en [`docs/IOT/simulacion-iot.md`](./docs/IOT/simulacion-iot.md).
 
 ## Auditoría de dependencias
 
@@ -185,6 +196,7 @@ Toda la documentación funcional vive en [`docs/`](./docs), en Markdown:
 - [`docs/SCRUM/`](./docs/SCRUM) — backlog, planificación de sprints, estimación (Planning Poker), asignación de tareas y feedback de equipo
 - [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md) — alcance, niveles y ambientes de prueba
 - [`docs/PRUEBAS/registro-de-defectos.md`](./docs/PRUEBAS/registro-de-defectos.md) — defectos reales encontrados, severidad y corrección
+- [`docs/IOT/simulacion-iot.md`](./docs/IOT/simulacion-iot.md) — sensor de arnés simulado (bonificación)
 
 ## Stack
 
