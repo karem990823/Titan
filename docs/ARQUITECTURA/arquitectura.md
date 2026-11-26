@@ -305,6 +305,11 @@ El modelo entidad-relación completo está versionado en `base/ER_TITAN.svg` (di
 `base/titan.sql` (script de creación). Este documento no lo duplica para evitar que
 queden desincronizados — cualquier cambio al esquema debe reflejarse primero ahí.
 
+Los diagramas UML (clases y secuencia) viven aparte, en [`docs/UML/`](../UML):
+
+- [`docs/UML/diagramas-clases.md`](../UML/diagramas-clases.md) — clases del ORM agrupadas por módulo, con sus relaciones de navegación
+- [`docs/UML/diagramas-secuencia.md`](../UML/diagramas-secuencia.md) — login, inscripción a un curso, presentación de evaluación con emisión automática de certificado, y el flujo del sensor IoT simulado
+
 ---
 
 ## 9. Despliegue (Docker)
