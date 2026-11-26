@@ -4,6 +4,8 @@ import ConfirmModal from "../../components/UI/ConfirmModal";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import {
   API_ACCIDENTES,
   API_TIPOS_ACCIDENTE,
@@ -19,6 +21,7 @@ interface IncidentesProps {
 function Incidentes({ onToast }: IncidentesProps) {
   const [tiposAccidente, setTiposAccidente] = useState<TipoAccidente[]>([]);
   const [incidentes, setIncidentes] = useState<Accidente[]>([]);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(incidentes);
 
   const [textoBusqueda, setTextoBusqueda] = useState("");
   const [ultimosResultados, setUltimosResultados] = useState<Participante[]>([]);
@@ -223,7 +226,7 @@ function Incidentes({ onToast }: IncidentesProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {incidentes.map((a) => (
+                  {paginaActual.map((a) => (
                     <tr key={a.id_accidente} className="border-t border-outline-variant/20">
                       <td className="px-gap-sm py-gap-xs">{a.trabajador ?? `#${a.id_trabajador}`}</td>
                       <td className="px-gap-sm py-gap-xs">{a.tipo_accidente ?? `#${a.id_tipo_accidente}`}</td>
@@ -261,6 +264,7 @@ function Incidentes({ onToast }: IncidentesProps) {
               </table>
             </div>
           )}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       </div>
 

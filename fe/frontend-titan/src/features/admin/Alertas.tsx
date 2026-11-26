@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import { API_ALERTAS } from "../../constants/color";
 import type { Alerta, ApiResponse, ResultadoGenerarAlertas, ToastType } from "../../types";
 
@@ -24,6 +26,7 @@ function Alertas({ onToast }: AlertasProps) {
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [cargando, setCargando] = useState(true);
   const [generando, setGenerando] = useState(false);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(alertas);
 
   const cargarAlertas = () => {
     apiFetch<ApiResponse<Alerta[]>>(`${API_ALERTAS}/`)
@@ -93,7 +96,7 @@ function Alertas({ onToast }: AlertasProps) {
                 </tr>
               </thead>
               <tbody>
-                {alertas.map((a) => (
+                {paginaActual.map((a) => (
                   <tr key={a.id_alerta} className="border-t border-outline-variant/20">
                     <td className="px-gap-sm py-gap-xs whitespace-nowrap">{a.tipo}</td>
                     <td className="px-gap-sm py-gap-xs normal-case">{a.mensaje}</td>
@@ -108,6 +111,7 @@ function Alertas({ onToast }: AlertasProps) {
               </tbody>
             </table>
           </div>
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       )}
     </div>

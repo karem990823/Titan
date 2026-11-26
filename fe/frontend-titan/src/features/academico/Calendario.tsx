@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import { API_PROGRAMACIONES } from "../../constants/color";
 import type { ApiResponse, CursoCalendario, InscritoPrograma, ToastType } from "../../types";
 
@@ -11,6 +13,7 @@ interface CalendarioProps {
 function Calendario({ onToast }: CalendarioProps) {
   const [cursos, setCursos] = useState<CursoCalendario[]>([]);
   const [loading, setLoading] = useState(true);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(cursos);
 
   const [expandidoId, setExpandidoId] = useState<number | null>(null);
   const [inscritosPorPrograma, setInscritosPorPrograma] = useState<Record<number, InscritoPrograma[]>>({});
@@ -63,7 +66,7 @@ function Calendario({ onToast }: CalendarioProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-gap-xs">
-          {cursos.map((c) => {
+          {paginaActual.map((c) => {
             const expandido = expandidoId === c.id_programacion;
             const inscritos = inscritosPorPrograma[c.id_programacion];
 
@@ -130,6 +133,7 @@ function Calendario({ onToast }: CalendarioProps) {
               </div>
             );
           })}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       )}
     </div>

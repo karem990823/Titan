@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { apiFetch, apiFetchBlob, descargarBlob } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import {
   API_CERTIFICADOS_INDUMENTARIA,
   API_INDUMENTARIA,
@@ -29,6 +31,9 @@ function Inventario({ onToast }: InventarioProps) {
   const [resultado, setResultado] = useState<"apto" | "no_apto">("apto");
   const [guardandoInspeccion, setGuardandoInspeccion] = useState(false);
   const [generandoId, setGenerandoId] = useState<number | null>(null);
+
+  const paginacionIndumentaria = usePaginacion(indumentaria);
+  const paginacionInspecciones = usePaginacion(inspecciones);
 
   const cargarIndumentaria = () => {
     apiFetch<ApiResponse<Indumentaria[]>>(`${API_INDUMENTARIA}/`)
@@ -189,7 +194,7 @@ function Inventario({ onToast }: InventarioProps) {
         <div className="flex-1 min-w-[340px] flex flex-col gap-gap-lg">
           <div className="bg-surface-container-lowest rounded-xl p-gap-lg">
             <p className="font-headline-sm text-headline-sm text-on-surface mb-gap-sm">Elementos ({indumentaria.length})</p>
-            {indumentaria.map((i) => {
+            {paginacionIndumentaria.paginaActual.map((i) => {
               const ultima = ultimaInspeccion(i.id_indumentaria);
               const esApto = ultima?.resultado === "apto";
               return (
@@ -219,15 +224,17 @@ function Inventario({ onToast }: InventarioProps) {
                 </div>
               );
             })}
+            <Pagination pagina={paginacionIndumentaria.pagina} totalPaginas={paginacionIndumentaria.totalPaginas} onChange={paginacionIndumentaria.setPagina} />
           </div>
 
           <div className="bg-surface-container-lowest rounded-xl p-gap-lg">
             <p className="font-headline-sm text-headline-sm text-on-surface mb-gap-sm">Inspecciones recientes ({inspecciones.length})</p>
-            {inspecciones.map((insp) => (
+            {paginacionInspecciones.paginaActual.map((insp) => (
               <div key={insp.id_inspeccion} className="py-gap-2xs border-t border-outline-variant/20 font-body-sm text-body-sm">
                 <span className="text-on-surface-variant">{insp.fecha}</span> — {insp.resultado === "apto" ? "Apto" : "No apto"} — {insp.observaciones || "Sin observaciones"}
               </div>
             ))}
+            <Pagination pagina={paginacionInspecciones.pagina} totalPaginas={paginacionInspecciones.totalPaginas} onChange={paginacionInspecciones.setPagina} />
           </div>
         </div>
       </div>

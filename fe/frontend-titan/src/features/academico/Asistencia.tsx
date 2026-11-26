@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import { API_ASISTENCIAS, API_PROGRAMACIONES, inputStyle } from "../../constants/color";
 import type { ApiResponse, AsistenciaInscrito, CursoCalendario, ToastType } from "../../types";
 
@@ -13,6 +15,7 @@ function Asistencia({ onToast }: AsistenciaProps) {
   const [programaciones, setProgramaciones] = useState<CursoCalendario[]>([]);
   const [idProgramacion, setIdProgramacion] = useState("");
   const [inscritos, setInscritos] = useState<AsistenciaInscrito[]>([]);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(inscritos);
   const [marcados, setMarcados] = useState<Record<number, boolean>>({});
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -106,7 +109,7 @@ function Asistencia({ onToast }: AsistenciaProps) {
                 </tr>
               </thead>
               <tbody>
-                {inscritos.map((i) => (
+                {paginaActual.map((i) => (
                   <tr key={i.id_inscripcion} className="border-t border-outline-variant/20">
                     <td className="px-gap-sm py-gap-xs">{i.nombre ?? `#${i.id_usuario}`}</td>
                     <td className="px-gap-sm py-gap-xs text-center">
@@ -121,6 +124,7 @@ function Asistencia({ onToast }: AsistenciaProps) {
               </tbody>
             </table>
           </div>
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
           <div className="px-gap-md py-gap-sm border-t border-outline-variant/30">
             <button
               onClick={guardarAsistencia}

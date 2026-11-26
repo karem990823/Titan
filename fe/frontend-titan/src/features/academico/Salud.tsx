@@ -3,6 +3,8 @@ import { apiFetch } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import { API_SALUD, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, Participante, RegistroSalud, ToastType } from "../../types";
 
@@ -12,6 +14,7 @@ interface SaludProps {
 
 function Salud({ onToast }: SaludProps) {
   const [registros, setRegistros] = useState<RegistroSalud[]>([]);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(registros);
 
   const [textoBusqueda, setTextoBusqueda] = useState("");
   const [ultimosResultados, setUltimosResultados] = useState<Participante[]>([]);
@@ -167,7 +170,7 @@ function Salud({ onToast }: SaludProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {registros.map((r) => (
+                  {paginaActual.map((r) => (
                     <tr key={r.id_salud} className="border-t border-outline-variant/20">
                       <td className="px-gap-sm py-gap-xs">{r.trabajador ?? `#${r.id_trabajador}`}</td>
                       <td className={`px-gap-sm py-gap-xs font-bold ${r.apto === "SI" ? "text-green-700" : "text-error"}`}>
@@ -180,6 +183,7 @@ function Salud({ onToast }: SaludProps) {
               </table>
             </div>
           )}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       </div>
     </div>

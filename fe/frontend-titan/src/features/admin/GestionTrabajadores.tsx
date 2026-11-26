@@ -3,6 +3,8 @@ import { apiFetch, apiFetchBlob, descargarBlob } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import DocumentoViewerModal from "../../components/UI/DocumentoViewerModal";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import { API_DOCUMENTOS, API_TIPOS_IDENTIFICACION, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, Documento, TipoDocumento, ToastType, Trabajador, TrabajadorConEmpresa, UsuarioAdmin } from "../../types";
 
@@ -46,6 +48,9 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
   const [subiendo, setSubiendo] = useState(false);
   const [descargandoId, setDescargandoId] = useState<number | null>(null);
   const [documentoAVer, setDocumentoAVer] = useState<Documento | null>(null);
+
+  const paginacionTodos = usePaginacion(todosLosTrabajadores);
+  const paginacionEmpresa = usePaginacion(trabajadores);
 
   const cargarTodosLosTrabajadores = () => {
     setCargandoTodos(true);
@@ -194,7 +199,7 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
                 </tr>
               </thead>
               <tbody>
-                {todosLosTrabajadores.map((t) => (
+                {paginacionTodos.paginaActual.map((t) => (
                   <tr key={t.id_usuario} className="border-t border-outline-variant/20">
                     <td className="px-gap-sm py-gap-xs font-semibold text-on-surface normal-case">{t.nombre} {t.apellido}</td>
                     <td className="px-gap-sm py-gap-xs">{t.tipo_documento} {t.numero_identificacion}</td>
@@ -214,6 +219,7 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
                 ))}
               </tbody>
             </table>
+            <Pagination pagina={paginacionTodos.pagina} totalPaginas={paginacionTodos.totalPaginas} onChange={paginacionTodos.setPagina} />
           </div>
         )}
       </div>
@@ -377,7 +383,7 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {trabajadores.map((t) => (
+                    {paginacionEmpresa.paginaActual.map((t) => (
                       <tr key={t.id_usuario} className="border-t border-outline-variant/20">
                         <td className="px-gap-sm py-gap-xs font-semibold text-on-surface normal-case">{t.nombre} {t.apellido}</td>
                         <td className="px-gap-sm py-gap-xs">{t.tipo_documento} {t.numero_identificacion}</td>
@@ -386,6 +392,7 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
                     ))}
                   </tbody>
                 </table>
+                <Pagination pagina={paginacionEmpresa.pagina} totalPaginas={paginacionEmpresa.totalPaginas} onChange={paginacionEmpresa.setPagina} />
               </div>
             )}
           </div>

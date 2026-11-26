@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
 import { API_ALERTAS } from "../../constants/color";
 import type { Alerta, ApiResponse, ToastType } from "../../types";
 
@@ -14,6 +16,7 @@ const todayLocal = () => new Date().toLocaleDateString("en-CA");
 function CompanyAlerts({ onToast }: CompanyAlertsProps) {
   const [alerts, setAlerts] = useState<Alerta[]>([]);
   const [loading, setLoading] = useState(true);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(alerts);
 
   useEffect(() => {
     apiFetch<ApiResponse<Alerta[]>>(`${API_ALERTAS}/mis-alertas`)
@@ -54,7 +57,7 @@ function CompanyAlerts({ onToast }: CompanyAlertsProps) {
                 </tr>
               </thead>
               <tbody>
-                {alerts.map((a) => {
+                {paginaActual.map((a) => {
                   const expired = a.fecha_vencimiento !== null && a.fecha_vencimiento < today;
                   return (
                     <tr key={a.id_alerta} className="border-t border-outline-variant/20">
@@ -77,6 +80,7 @@ function CompanyAlerts({ onToast }: CompanyAlertsProps) {
               </tbody>
             </table>
           </div>
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       )}
     </div>
