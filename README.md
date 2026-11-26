@@ -182,6 +182,7 @@ Toda la documentación funcional vive en [`docs/`](./docs), en Markdown:
 - [`docs/ARQUITECTURA/arquitectura.md`](./docs/ARQUITECTURA/arquitectura.md) — arquitectura, stack tecnológico y convenciones de código
 - [`base/ER_TITAN.svg`](./base/ER_TITAN.svg) — diagrama entidad-relación completo de las 34 tablas
 - [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](./docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md) — comparación de los backends vistos en el programa y deuda técnica priorizada
+- [`docs/SCRUM/`](./docs/SCRUM) — backlog, planificación de sprints, estimación (Planning Poker), asignación de tareas y feedback de equipo
 
 ## Stack
 
