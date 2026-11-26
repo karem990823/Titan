@@ -3,7 +3,8 @@ import { server } from "./server";
 
 beforeAll(() => {
   // Una petición sin handler hace fallar el test: así no hay llamadas a la red por accidente
-  server.listen({ onUnhandledRequest: "error" });
+  // (en MSW 3 la opción se renombró de onUnhandledRequest a onUnhandledFrame)
+  server.listen({ onUnhandledFrame: "error" });
 
   // apiFetch usa rutas relativas ("/api/..."); fetch de Node necesita URL absoluta
   const fetchConMsw = globalThis.fetch;
