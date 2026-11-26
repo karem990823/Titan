@@ -5,6 +5,7 @@ import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_REPORTES, inputStyle } from "../../constants/color";
 import type { ApiResponse, Reporte, ResultadoCierreMes, ToastType } from "../../types";
 
@@ -36,6 +37,8 @@ function Reportes({ onToast }: ReportesProps) {
       .then((res) => setReportes(res.data))
       .catch(() => onToast("No se pudieron cargar los reportes.", "error"));
   };
+
+  useAutoRefresh(cargarReportes);
 
   useEffect(() => {
     cargarReportes();

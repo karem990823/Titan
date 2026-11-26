@@ -3,6 +3,7 @@ import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_ALERTAS } from "../../constants/color";
 import type { Alerta, ApiResponse, ToastType } from "../../types";
 
@@ -18,11 +19,17 @@ function CompanyAlerts({ onToast }: CompanyAlertsProps) {
   const [loading, setLoading] = useState(true);
   const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(alerts);
 
-  useEffect(() => {
+  const cargarAlertas = () => {
     apiFetch<ApiResponse<Alerta[]>>(`${API_ALERTAS}/mis-alertas`)
       .then((res) => setAlerts(res.data))
       .catch(() => onToast("No se pudieron cargar las alertas.", "error"))
       .finally(() => setLoading(false));
+  };
+
+  useAutoRefresh(cargarAlertas);
+
+  useEffect(() => {
+    cargarAlertas();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -5,6 +5,7 @@ import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_ROLES, API_TIPOS_IDENTIFICACION, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, Rol, TipoDocumento, ToastType, UsuarioAdmin as UsuarioAdminType } from "../../types";
 
@@ -58,6 +59,8 @@ function UsuariosAdmin({ onToast }: UsuariosAdminProps) {
       .then((res) => setUsuarios(res.data))
       .catch(() => onToast("No se pudieron cargar los usuarios.", "error"));
   };
+
+  useAutoRefresh(cargarUsuarios);
 
   useEffect(() => {
     cargarUsuarios();

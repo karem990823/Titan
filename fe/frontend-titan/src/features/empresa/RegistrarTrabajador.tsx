@@ -4,6 +4,7 @@ import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_TIPOS_IDENTIFICACION, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, TipoDocumento, ToastType, Trabajador } from "../../types";
 
@@ -41,6 +42,8 @@ function RegistrarTrabajador({ onToast }: RegistrarTrabajadorProps) {
       .then((res) => setTrabajadores(res.data))
       .catch(() => onToast("No se pudieron cargar los trabajadores.", "error"));
   };
+
+  useAutoRefresh(cargarTrabajadores);
 
   useEffect(() => {
     apiFetch<TipoDocumento[]>(`${API_TIPOS_IDENTIFICACION}/`).then(setTiposDoc).catch(() => setTiposDoc([]));

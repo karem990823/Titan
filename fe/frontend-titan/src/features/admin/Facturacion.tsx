@@ -5,6 +5,7 @@ import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_FACTURAS, API_METODOS_PAGO, API_PAGOS, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, EstadoFactura, FacturaResumen, MetodoPago, Pago, ToastType, UsuarioAdmin } from "../../types";
 
@@ -78,6 +79,11 @@ function Facturacion({ onToast }: FacturacionProps) {
       .then((res) => setMetodosPago(res.data))
       .catch(() => onToast("No se pudieron cargar los métodos de pago.", "error"));
   };
+
+  useAutoRefresh(() => {
+    cargarFacturas();
+    cargarPagos();
+  });
 
   useEffect(() => {
     cargarFacturas();

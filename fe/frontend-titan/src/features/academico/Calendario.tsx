@@ -3,6 +3,7 @@ import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_PROGRAMACIONES } from "../../constants/color";
 import type { ApiResponse, CursoCalendario, InscritoPrograma, ToastType } from "../../types";
 
@@ -19,7 +20,7 @@ function Calendario({ onToast }: CalendarioProps) {
   const [inscritosPorPrograma, setInscritosPorPrograma] = useState<Record<number, InscritoPrograma[]>>({});
   const [cargandoInscritos, setCargandoInscritos] = useState<number | null>(null);
 
-  useEffect(() => {
+  const cargarCursos = () => {
     apiFetch<ApiResponse<CursoCalendario[]>>(`${API_PROGRAMACIONES}/calendario`)
       .then((response) => {
         if (response.success) {
@@ -32,7 +33,14 @@ function Calendario({ onToast }: CalendarioProps) {
         onToast(err instanceof Error ? err.message : "No se pudo conectar con el servidor.", "error");
       })
       .finally(() => setLoading(false));
-  }, [onToast]);
+  };
+
+  useAutoRefresh(cargarCursos);
+
+  useEffect(() => {
+    cargarCursos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const alternarExpandido = (idProgramacion: number) => {
     if (expandidoId === idProgramacion) {

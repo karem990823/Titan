@@ -5,6 +5,7 @@ import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_CURSOS, API_EVALUACIONES, inputStyle } from "../../constants/color";
 import type { ApiResponse, Curso, EvaluacionResumen, ToastType } from "../../types";
 
@@ -25,6 +26,8 @@ function Evaluaciones({ onToast }: EvaluacionesProps) {
       .then((res) => setEvaluaciones(res.data))
       .catch(() => onToast("No se pudieron cargar las evaluaciones.", "error"));
   };
+
+  useAutoRefresh(cargar);
 
   useEffect(() => {
     cargar();

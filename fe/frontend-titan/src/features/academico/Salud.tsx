@@ -5,6 +5,7 @@ import PageHeader from "../../components/UI/PageHeader";
 import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_SALUD, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, Participante, RegistroSalud, ToastType } from "../../types";
 
@@ -32,6 +33,8 @@ function Salud({ onToast }: SaludProps) {
       .then((res) => setRegistros(res.data))
       .catch(() => onToast("No se pudieron cargar los registros de salud.", "error"));
   };
+
+  useAutoRefresh(cargarRegistros);
 
   useEffect(() => {
     cargarRegistros();

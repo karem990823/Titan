@@ -6,6 +6,7 @@ import PageHeader from "../../components/UI/PageHeader";
 import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import {
   API_ACCIDENTES,
   API_TIPOS_ACCIDENTE,
@@ -41,6 +42,8 @@ function Incidentes({ onToast }: IncidentesProps) {
       .then((res) => setIncidentes(res.data))
       .catch(() => onToast("No se pudieron cargar los incidentes.", "error"));
   };
+
+  useAutoRefresh(cargarIncidentes);
 
   useEffect(() => {
     apiFetch<TipoAccidente[]>(`${API_TIPOS_ACCIDENTE}/`).then(setTiposAccidente).catch(() => {});

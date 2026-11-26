@@ -4,6 +4,7 @@ import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import {
   API_CERTIFICADOS_INDUMENTARIA,
   API_INDUMENTARIA,
@@ -46,6 +47,11 @@ function Inventario({ onToast }: InventarioProps) {
       .then((res) => setInspecciones(res.data))
       .catch(() => onToast("No se pudieron cargar las inspecciones.", "error"));
   };
+
+  useAutoRefresh(() => {
+    cargarIndumentaria();
+    cargarInspecciones();
+  });
 
   useEffect(() => {
     cargarIndumentaria();

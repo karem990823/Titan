@@ -3,6 +3,7 @@ import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_ALERTAS } from "../../constants/color";
 import type { Alerta, ApiResponse, ResultadoGenerarAlertas, ToastType } from "../../types";
 
@@ -34,6 +35,8 @@ function Alertas({ onToast }: AlertasProps) {
       .catch(() => onToast("No se pudieron cargar las alertas.", "error"))
       .finally(() => setCargando(false));
   };
+
+  useAutoRefresh(cargarAlertas);
 
   useEffect(() => {
     cargarAlertas();

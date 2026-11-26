@@ -5,6 +5,7 @@ import PageHeader from "../../components/UI/PageHeader";
 import DocumentoViewerModal from "../../components/UI/DocumentoViewerModal";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_DOCUMENTOS, API_TIPOS_IDENTIFICACION, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, Documento, TipoDocumento, ToastType, Trabajador, TrabajadorConEmpresa, UsuarioAdmin } from "../../types";
 
@@ -53,7 +54,6 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
   const paginacionEmpresa = usePaginacion(trabajadores);
 
   const cargarTodosLosTrabajadores = () => {
-    setCargandoTodos(true);
     apiFetch<ApiResponse<TrabajadorConEmpresa[]>>(`${API_USUARIOS}/trabajadores/todos`)
       .then((res) => setTodosLosTrabajadores(res.data))
       .catch(() => onToast("No se pudo cargar el listado general de trabajadores.", "error"))
@@ -85,6 +85,11 @@ function GestionTrabajadores({ onToast }: GestionTrabajadoresProps) {
     setDocumentos([]);
     cargarTrabajadores(id);
   };
+
+  useAutoRefresh(() => {
+    cargarTodosLosTrabajadores();
+    if (idEmpresa) cargarTrabajadores(idEmpresa);
+  });
 
   const registrarTrabajador = async (e: React.FormEvent) => {
     e.preventDefault();

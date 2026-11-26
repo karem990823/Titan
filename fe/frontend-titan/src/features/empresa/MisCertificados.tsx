@@ -3,6 +3,7 @@ import { apiFetch, apiFetchBlob, descargarBlob } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_CERTIFICADOS } from "../../constants/color";
 import type { ApiResponse, Certificado, ToastType } from "../../types";
 
@@ -16,11 +17,17 @@ function MisCertificados({ onToast }: MisCertificadosProps) {
   const [descargandoId, setDescargandoId] = useState<number | null>(null);
   const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(certificados);
 
-  useEffect(() => {
+  const cargarCertificados = () => {
     apiFetch<ApiResponse<Certificado[]>>(`${API_CERTIFICADOS}/mis-trabajadores`)
       .then((res) => setCertificados(res.data))
       .catch(() => onToast("No se pudieron cargar los certificados.", "error"))
       .finally(() => setLoading(false));
+  };
+
+  useAutoRefresh(cargarCertificados);
+
+  useEffect(() => {
+    cargarCertificados();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
