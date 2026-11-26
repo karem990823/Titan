@@ -27,8 +27,185 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: be/requirements.txt
       - run: pip install -r requirements.txt
       - run: pytest -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-backend
+          path: be/htmlcov/
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fe/frontend-titan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: fe/frontend-titan/pnpm-lock.yaml
+      - run: pnpm install
+      - run: pnpm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-frontend
+          path: fe/frontend-titan/coverage/
+          retention-days: 7
+
+  # Corre la MISMA suite del job "backend", pero con TEST_DATABASE_URL apuntando
+  # a una BD MySQL real desechable: los tests de tests/integracion/ (que se
+  # saltan sin esa variable) pasan a ejecutarse de verdad. Replica en CI lo
+  # mismo que el perfil "integracion" de docker-compose.yml hace en local.
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      db-test:
+        image: mysql:8.4.11
+        env:
+          MYSQL_DATABASE: titan_test
+          MYSQL_USER: titan_test
+          MYSQL_PASSWORD: titan_test
+          MYSQL_ROOT_PASSWORD: titan_test_root
+        ports:
+          - "3307:3306"
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -ptitan_test_root"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    defaults:
+      run:
+        working-directory: be
+    env:
+      # Settings() los exige al importar main.py aunque no se usen para conectarse
+      # de verdad: la BD real de la integración es TEST_DATABASE_URL, abajo.
+      DB_HOST: localhost
+      DB_PORT: "3306"
+      DB_NAME: titan
+      DB_USER: titan_user
+      DB_PASSWORD: ci_password
+      JWT_SECRET_KEY: clave_de_ci_solo_para_pruebas_con_mas_de_32_caracteres
+      SMTP_HOST: localhost
+      SMTP_USER: ci
+      SMTP_PASSWORD: ci
+      TEST_DATABASE_URL: mysql+pymysql://titan_test:titan_test@127.0.0.1:3307/titan_test
+    steps:
+      - uses: actions/checkout@v4
+
+      # Los "services" de GitHub Actions arrancan antes del checkout, así que no
+      # hay repo todavía para montar titan.sql como script de arranque (a
+      # diferencia del docker-entrypoint-initdb.d de docker-compose.yml): se
+      # carga el esquema a mano, ya con el código disponible. Mismo sed que
+      # base/test-init.sh, para que titan_test quede igual que en local.
+      - name: Cargar el esquema en titan_test
+        run: |
+          sed -e '/^DROP DATABASE IF EXISTS titan;/d' \
+              -e '/^CREATE DATABASE titan;/d' \
+              -e 's/^USE titan;/USE titan_test;/' \
+              ../base/titan.sql | mysql -h 127.0.0.1 -P 3307 -uroot -ptitan_test_root
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: be/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  # Backend real + BD real con el esquema y los datos semilla de desarrollo
+  # (base/titan.sql + base/inserts.sql), y el frontend que Playwright arranca
+  # solo (playwright.config.js: webServer). Los 3 flujos críticos de la
+  # semana 7 corren contra el stack completo, igual que en local.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mysql:8.4.11
+        env:
+          MYSQL_DATABASE: titan
+          MYSQL_USER: titan_user
+          MYSQL_PASSWORD: ci_password
+          MYSQL_ROOT_PASSWORD: ci_root_password
+        ports:
+          - "3306:3306"
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_NAME: titan
+      DB_USER: titan_user
+      DB_PASSWORD: ci_password
+      JWT_SECRET_KEY: clave_de_ci_solo_para_pruebas_con_mas_de_32_caracteres
+      SMTP_HOST: localhost
+      SMTP_USER: ci
+      SMTP_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cargar esquema y datos semilla
+        run: |
+          mysql -h 127.0.0.1 -uroot -pci_root_password < base/titan.sql
+          mysql -h 127.0.0.1 -uroot -pci_root_password -D titan < base/inserts.sql
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: be/requirements.txt
+
+      # Arranca en segundo plano: sigue vivo para los pasos siguientes del job.
+      - name: Levantar el backend
+        working-directory: be
+        run: |
+          pip install -r requirements.txt
+          nohup uvicorn main:app --host 0.0.0.0 --port 8000 > ../api.log 2>&1 &
+
+      - name: Esperar a que el backend responda
+        run: curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Playwright arranca el frontend con Vite (ver e2e/playwright.config.js);
+      # necesita las dependencias de fe/frontend-titan instaladas para eso.
+      - run: pnpm install
+        working-directory: fe/frontend-titan
+      - run: pnpm install
+        working-directory: e2e
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: e2e
+
+      - run: pnpm test
+        working-directory: e2e
+        env:
+          CI: "true"
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            api.log
+          retention-days: 7
 
   evidencia-individual:
     runs-on: ubuntu-latest
