@@ -52,7 +52,7 @@ alineada con principios de Clean Architecture.
   dependencies" (usar un paquete que no está declarado directamente pero funciona porque
   otro paquete lo trajo de arrastre) que sí permite npm
 - **Enrutamiento:** React Router
-- Consumo de la API vía `fetch`/Axios
+- Consumo de la API vía `fetch` (cliente propio en `api/client.ts`, sin Axios)
 
 **Base de Datos (Persistencia):**
 
@@ -63,7 +63,7 @@ alineada con principios de Clean Architecture.
 
 - **Contenedores:** Docker + Docker Compose (base de datos, backend y frontend)
 - **Control de versiones:** Git y GitHub
-- **Gestor de dependencias:** `pip` + `requirements.txt` (backend), `npm` + `package.json` (frontend)
+- **Gestor de dependencias:** `pip` + `requirements.txt` (backend), `pnpm` + `package.json` (frontend)
 - **Documentación de API:** Swagger/OpenAPI, autogenerado por FastAPI en `/docs`
 
 
@@ -78,13 +78,13 @@ y sirve como referencia de avance frente al 100%:
 
 | Módulo | RF | Alcance | Estado |
 |---|---|---|---|
-| **Gestión Académica y Operaciones** | RF-003 | Programación de cursos, inscripciones, calificaciones (por evaluación), gestión de equipos | 🟡 En progreso — falta asistencia (RF-003.3) y alertas de vencimiento (RF-003.6) |
-| **Gestión de Usuarios y Roles** | RF-001 | Autenticación por rol, registro/búsqueda de participantes, registro documental por empresa, gestión de cuentas (admin) | 🟡 En progreso — falta historial integral (RF-001.4), incidentes (RF-001.6) y notificaciones (RF-001.7) |
-| **Certificación, Reportería y Calidad** | RF-002 | Consulta y descarga pública de certificados (PDF) | 🟡 En progreso — falta cierre mensual/generación automática, QR, informes diarios y de auditoría |
+| **Gestión Académica y Operaciones** | RF-003 | Programación de cursos, inscripciones, registro de asistencia, calificaciones (por evaluación), inventario de equipos de seguridad, alertas automáticas de vencimiento de certificados (job diario + envío por correo) | 🟢 Implementado |
+| **Gestión de Usuarios y Roles** | RF-001 | Autenticación por rol, registro/búsqueda de participantes, registro documental por empresa, gestión de cuentas (admin), registro y seguimiento de incidentes (abiertos manualmente o por el sensor IoT simulado, ver `docs/IOT/`) | 🟡 En progreso — falta un historial integral consolidado por participante (RF-001.4: hoy los cursos, certificados, asistencias e incidentes se consultan por separado, no en una sola vista) y notificaciones automáticas más allá de los vencimientos, como recordatorio de curso o resultado de evaluación (RF-001.7) |
+| **Certificación, Reportería y Calidad** | RF-002 | Consulta y descarga pública de certificados (PDF), cierre mensual automático de participantes aprobados, generación de informes diarios de actividad | 🟡 En progreso — falta código QR de validación pública del certificado (RF-002.5) e informes de auditoría exhaustivos bajo demanda, por rango de fechas y tipo de registro (RF-002.3; hoy solo existen el reporte diario y el cierre mensual) |
 | **Seguridad, Equipos y Reglas de Negocio** | RF-005 | Clasificación de cursos, requisitos previos (aptitud médica, reentrenamiento), inspección y certificación de equipos | 🟡 En progreso — falta control de aforo (RF-005.5) |
 | **Integraciones Financieras y Pagos** | RF-004 | Registro interno de facturación y pagos (RF-004.2) | 🟡 En progreso — sin pasarela de pago real (RF-004.1) |
 
-Detalle RF por RF en [`docs/REQUISITOS/2.functional_requirements.md`](../REQUISITOS/2.functional_requirements.md) — cada sub-requisito indica su propio estado.
+Detalle RF por RF, con fuente y criterios de aceptación, en [`docs/REQUISITOS/1.1.functional_requirements.md`](../REQUISITOS/1.1.functional_requirements.md).
 
 
 ---
@@ -194,12 +194,18 @@ App/Modulo_Cursos/
 ├── middleware/
 │   └── error_middleware.py   ← Registra CORS y manejo de errores
 │
-├── deps.py               ← get_current_user, require_roles(*roles) — guards de auth/rol
+├── deps.py               ← get_current_user, require_roles(*roles), require_iot_api_key — guards de auth/rol y de dispositivo
 ├── exceptions.py         ← Manejadores globales de excepciones
 └── utils/
-    ├── response.py         ← api_response(): formato estándar de respuesta
-    ├── security.py          ← hash/verify de contraseñas (bcrypt) y JWT (create/decode)
-    └── pdf_certificado.py     ← genera el PDF del certificado con fpdf2
+    ├── response.py             ← api_response(): formato estándar de respuesta
+    ├── security.py              ← hash/verify de contraseñas (bcrypt) y JWT (create/decode)
+    ├── rate_limit.py             ← límite de intentos de login
+    ├── email.py                  ← envío de correos (bienvenida, recuperación de clave, alertas)
+    ├── emision_certificado.py     ← umbral de aprobación y emisión de certificado tras evaluación
+    ├── password_reset.py           ← token de un solo uso para restablecer contraseña
+    ├── pdf_certificado.py           ← genera el PDF del certificado de un participante
+    ├── pdf_certificado_equipo.py     ← genera el PDF del certificado de un equipo de seguridad
+    └── pdf_reporte.py                 ← genera el PDF del reporte diario
 ```
 
 
@@ -266,13 +272,15 @@ src/
 │   └── UI/                   ← Field, Toast, PageHeader (componentes reutilizables)
 │
 ├── features/                 ← Un subdirectorio por área de negocio
-│   ├── auth/                  ← AuthContext, LoginPage
-│   ├── publico/                 ← Página pública de consulta/descarga de certificados
+│   ├── auth/                  ← AuthContext, LoginPage, CrearPassword, OlvidePassword
+│   ├── publico/                 ← LandingPage, consulta/descarga pública de certificados
 │   ├── academico/                ← Instructor/Admin: Dashboard, Calendario, ProgramarCurso,
-│   │                                InscribirParticipante, Evaluaciones, EditarEvaluacion, Resultados
+│   │                                InscribirParticipante, Evaluaciones, EditarEvaluacion,
+│   │                                Resultados, Asistencia, Incidentes, Salud
 │   ├── empresa/                    ← RegistrarTrabajador, DocumentosTrabajador,
-│   │                                  InscribirTrabajador, MisCertificados
-│   └── admin/                        ← UsuariosAdmin, Facturacion, Inventario
+│   │                                  InscribirTrabajador, MisCertificados, CompanyAlerts
+│   └── admin/                        ← UsuariosAdmin, GestionTrabajadores, Facturacion,
+│                                        Inventario, Alertas, Reportes
 │
 ├── types/                        ← Interfaces TypeScript compartidas entre módulos
 │   └── index.ts
