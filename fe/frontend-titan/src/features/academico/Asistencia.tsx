@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
 import Pagination from "../../components/UI/Pagination";
 import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_ASISTENCIAS, API_PROGRAMACIONES, inputStyle } from "../../constants/color";
 import type { ApiResponse, AsistenciaInscrito, CursoCalendario, ToastType } from "../../types";
 
@@ -17,8 +18,16 @@ function Asistencia({ onToast }: AsistenciaProps) {
   const [inscritos, setInscritos] = useState<AsistenciaInscrito[]>([]);
   const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(inscritos);
   const [marcados, setMarcados] = useState<Record<number, boolean>>({});
+  // Última versión conocida del servidor: si difiere de "marcados" hay cambios
+  // sin guardar, y la actualización automática de fondo se salta ese ciclo
+  // para no pisarle al instructor lo que ya marcó pero no ha guardado.
+  const [marcadosGuardados, setMarcadosGuardados] = useState<Record<number, boolean>>({});
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+
+  const hayCambiosSinGuardar = Object.keys(marcados).some(
+    (id) => marcados[Number(id)] !== marcadosGuardados[Number(id)]
+  );
 
   useEffect(() => {
     apiFetch<ApiResponse<CursoCalendario[]>>(`${API_PROGRAMACIONES}/calendario`)
@@ -27,21 +36,36 @@ function Asistencia({ onToast }: AsistenciaProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Guarda cuál es la sesión seleccionada "ahora" para descartar respuestas
+  // tardías de una sesión que el instructor ya dejó de ver (se actualiza en un
+  // efecto, nunca durante el render, para no mutar el ref fuera de tiempo).
+  const idProgramacionActualRef = useRef(idProgramacion);
   useEffect(() => {
-    if (!idProgramacion) return;
-    let ignore = false;
-    apiFetch<ApiResponse<AsistenciaInscrito[]>>(`${API_ASISTENCIAS}/programacion/${idProgramacion}`)
+    idProgramacionActualRef.current = idProgramacion;
+  }, [idProgramacion]);
+
+  const cargarInscritos = (id: string) => {
+    apiFetch<ApiResponse<AsistenciaInscrito[]>>(`${API_ASISTENCIAS}/programacion/${id}`)
       .then((res) => {
-        if (ignore) return;
+        if (idProgramacionActualRef.current !== id) return;
         setInscritos(res.data);
-        setMarcados(
-          Object.fromEntries(res.data.map((i) => [i.id_inscripcion, i.asistio ?? false]))
-        );
+        const base = Object.fromEntries(res.data.map((i) => [i.id_inscripcion, i.asistio ?? false]));
+        setMarcados(base);
+        setMarcadosGuardados(base);
       })
       .catch(() => onToast("No se pudo cargar la lista de inscritos.", "error"))
-      .finally(() => { if (!ignore) setCargando(false); });
-    return () => { ignore = true; };
-  }, [idProgramacion, onToast]);
+      .finally(() => setCargando(false));
+  };
+
+  useAutoRefresh(() => {
+    if (idProgramacion && !hayCambiosSinGuardar) cargarInscritos(idProgramacion);
+  });
+
+  useEffect(() => {
+    if (!idProgramacion) return;
+    cargarInscritos(idProgramacion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idProgramacion]);
 
   const guardarAsistencia = async () => {
     setGuardando(true);
@@ -59,6 +83,7 @@ function Asistencia({ onToast }: AsistenciaProps) {
         }
       );
       onToast(data.message || "Asistencia guardada correctamente.", "success");
+      setMarcadosGuardados(marcados);
     } catch (err) {
       onToast(err instanceof Error ? err.message : "Error inesperado", "error");
     } finally {
@@ -78,6 +103,7 @@ function Asistencia({ onToast }: AsistenciaProps) {
               setIdProgramacion(e.target.value);
               setInscritos([]);
               setMarcados({});
+              setMarcadosGuardados({});
               setCargando(!!e.target.value);
             }}
             style={{ ...inputStyle, appearance: "none" }}
