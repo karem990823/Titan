@@ -152,13 +152,13 @@ cd fe/frontend-titan && pnpm test
 cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test
 ```
 
-151 pruebas automatizadas en total:
+174 pruebas automatizadas en total:
 
-- **Backend (87)**: reglas de negocio de inscripción (cupos, duplicados, aptitud médica, reentrenamiento, trabajador ajeno a la empresa), concurrencia (5 inscripciones simultáneas sobre el último cupo sin sobreventa), límite de intentos de login, validación de identificación de empresa/independiente, CRUD de usuarios, alertas de vencimiento, y 19 pruebas de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual).
-- **Frontend (46)**: validaciones puras (contraseña, correo), componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW (éxito, 500, 422, respuesta no JSON).
+- **Backend (110)**: 91 unitarias/API (reglas de negocio de inscripción — cupos, duplicados, aptitud médica, reentrenamiento, trabajador ajeno a la empresa —, concurrencia, autenticación y seguridad, límite de intentos de login, validación de identificación de empresa/independiente, CRUD de usuarios, alertas de vencimiento) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **46%**.
+- **Frontend (46)**: validaciones puras (contraseña, correo), componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW (éxito, 500, 422, respuesta no JSON). Cobertura real: **10%**.
 - **E2E (18)**: flujos completos en navegador — consulta pública de certificados, login de empresa, registro de trabajadores, y estados difíciles de provocar con el backend real simulados con `page.route` (caído, vacío, inválido).
 
-El detalle de quién probó qué capa cada semana, y los hallazgos encontrados en el proceso, está en [`docs/matriz-rotacion.md`](./docs/matriz-rotacion.md).
+La cobertura todavía está lejos de la meta del programa (80% en frontend y backend) — ver la deuda técnica priorizada en [`docs/REFLEXION/`](./docs/REFLEXION). El detalle de quién probó qué capa cada semana, y los hallazgos encontrados en el proceso, está en [`docs/matriz-rotacion.md`](./docs/matriz-rotacion.md).
 
 ## Auditoría de dependencias
 
