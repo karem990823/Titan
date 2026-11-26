@@ -183,6 +183,8 @@ Toda la documentación funcional vive en [`docs/`](./docs), en Markdown:
 - [`base/ER_TITAN.svg`](./base/ER_TITAN.svg) — diagrama entidad-relación completo de las 34 tablas
 - [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](./docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md) — comparación de los backends vistos en el programa y deuda técnica priorizada
 - [`docs/SCRUM/`](./docs/SCRUM) — backlog, planificación de sprints, estimación (Planning Poker), asignación de tareas y feedback de equipo
+- [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md) — alcance, niveles y ambientes de prueba
+- [`docs/PRUEBAS/registro-de-defectos.md`](./docs/PRUEBAS/registro-de-defectos.md) — defectos reales encontrados, severidad y corrección
 
 ## Stack
 
