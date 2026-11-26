@@ -1,4 +1,5 @@
 from fastapi import HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from App.Modulo_Cursos.models.rol_model import Rol
@@ -325,6 +326,31 @@ def listar_instructores(db: Session) -> list[dict]:
         "tipo_documento": i.tipo_documento.nombre if i.tipo_documento else "",
         "numero_identificacion": i.numero_identificacion
     } for i in instructores]
+
+
+LIMITE_SUGERENCIAS_BUSQUEDA = 10
+
+
+def buscar_usuarios_por_nombre(db: Session, q: str) -> list[dict]:
+    texto = q.strip()
+    if len(texto) < 2:
+        return []
+
+    patron = f"%{texto}%"
+    usuarios = db.query(Usuario).options(
+        joinedload(Usuario.tipo_documento)
+    ).filter(
+        Usuario.estado_activo == True,
+        or_(Usuario.nombre.ilike(patron), Usuario.apellido.ilike(patron)),
+    ).order_by(Usuario.nombre).limit(LIMITE_SUGERENCIAS_BUSQUEDA).all()
+
+    return [{
+        "id_usuario": u.id_usuario,
+        "nombre": f"{u.nombre} {u.apellido or ''}".strip(),
+        "tipo_documento": u.tipo_documento.nombre if u.tipo_documento else None,
+        "numero_identificacion": u.numero_identificacion,
+    } for u in usuarios]
+
 
 def _validar_tipo_documento_existe(db: Session, id_tipo: int | None):
     if id_tipo is None:

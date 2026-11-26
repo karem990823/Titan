@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
 import Field from "../../components/UI/Field";
+import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
 import {
   API_CURSOS,
   API_INSCRIPCIONES,
   API_PROGRAMACIONES,
-  API_TIPOS_IDENTIFICACION,
+  API_USUARIOS,
   inputStyle,
 } from "../../constants/color";
 import type {
@@ -15,7 +16,6 @@ import type {
   Participante,
   Programacion,
   ResultadoInscripcion,
-  TipoDocumento,
   ToastType,
 } from "../../types";
 
@@ -24,27 +24,21 @@ interface InscribirParticipanteProps {
 }
 
 interface FormState {
-  id_tipo: string;
-  numero_identificacion: string;
   id_curso: string;
   id_programacion: string;
 }
 
 function InscribirParticipante({ onToast }: InscribirParticipanteProps) {
-  const [tiposDoc, setTiposDoc] = useState<TipoDocumento[]>([]);
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [programaciones, setProgramaciones] = useState<Programacion[]>([]);
   const [participante, setParticipante] = useState<Participante | null>(null);
-  const [buscando, setBuscando] = useState(false);
-  const [form, setForm] = useState<FormState>({
-    id_tipo: "", numero_identificacion: "",
-    id_curso: "", id_programacion: "",
-  });
+  const [textoBusqueda, setTextoBusqueda] = useState("");
+  const [ultimosResultados, setUltimosResultados] = useState<Participante[]>([]);
+  const [form, setForm] = useState<FormState>({ id_curso: "", id_programacion: "" });
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<ResultadoInscripcion | null>(null);
 
   useEffect(() => {
-    apiFetch<TipoDocumento[]>(`${API_TIPOS_IDENTIFICACION}/`).then(setTiposDoc).catch(() => {});
     apiFetch<Curso[]>(`${API_CURSOS}/lista-cursos`).then(setCursos).catch(() => {});
   }, []);
 
@@ -56,27 +50,25 @@ function InscribirParticipante({ onToast }: InscribirParticipanteProps) {
     return () => { ignore = true; };
   }, [form.id_curso]);
 
-  const buscarParticipante = async () => {
-    if (!form.id_tipo || !form.numero_identificacion) {
-      onToast("Selecciona el tipo y número de documento.", "error");
-      return;
-    }
-    setBuscando(true);
-    setParticipante(null);
-    try {
-      const data = await apiFetch<Participante>(
-        `${API_INSCRIPCIONES}/participantes/buscar?id_tipo=${form.id_tipo}&numero=${form.numero_identificacion}`
-      );
-      setParticipante(data);
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : "Participante no encontrado.", "error");
-    } finally {
-      setBuscando(false);
-    }
+  const buscarSugerencias = async (texto: string): Promise<Sugerencia[]> => {
+    const resultados = await apiFetch<Participante[]>(`${API_USUARIOS}/buscar?q=${encodeURIComponent(texto)}`);
+    setUltimosResultados(resultados);
+    return resultados.map((p) => ({
+      id: p.id_usuario,
+      etiqueta: p.nombre,
+      subetiqueta: `${p.tipo_documento} ${p.numero_identificacion}`,
+    }));
+  };
+
+  const seleccionarParticipante = (s: Sugerencia) => {
+    const encontrado = ultimosResultados.find((p) => p.id_usuario === s.id);
+    if (!encontrado) return;
+    setParticipante(encontrado);
+    setTextoBusqueda(encontrado.nombre);
   };
 
   const handleSubmit = async () => {
-    if (!participante) { onToast("Primero busca al participante.", "error"); return; }
+    if (!participante) { onToast("Primero busca y selecciona al participante.", "error"); return; }
     if (!form.id_programacion) { onToast("Selecciona una fecha de curso.", "error"); return; }
     setLoading(true);
     setResultado(null);
@@ -87,8 +79,9 @@ function InscribirParticipante({ onToast }: InscribirParticipanteProps) {
       });
       setResultado(data.data);
       onToast(data.message || "Participante inscrito correctamente.", "success");
-      setForm({ id_tipo: "", numero_identificacion: "", id_curso: "", id_programacion: "" });
+      setForm({ id_curso: "", id_programacion: "" });
       setParticipante(null);
+      setTextoBusqueda("");
       setProgramaciones([]);
     } catch (err) {
       onToast(err instanceof Error ? err.message : "Error inesperado", "error");
@@ -97,7 +90,6 @@ function InscribirParticipante({ onToast }: InscribirParticipanteProps) {
     }
   };
 
-  const botonBuscarDeshabilitado = buscando || !form.id_tipo || !form.numero_identificacion;
   const botonInscribirDeshabilitado = loading || !participante || !form.id_programacion;
 
   return (
@@ -109,34 +101,16 @@ function InscribirParticipante({ onToast }: InscribirParticipanteProps) {
           <p className="font-headline-sm text-headline-sm text-on-surface mb-gap-sm pb-gap-xs border-b border-outline-variant/30">
             1. Buscar participante
           </p>
-          <div className="grid grid-cols-2 gap-x-gap-md">
-            <Field label="Tipo de documento" required>
-              <select value={form.id_tipo}
-                onChange={(e) => setForm({ ...form, id_tipo: e.target.value })}
-                style={{ ...inputStyle, appearance: "none" }}>
-                <option value="">Seleccionar...</option>
-                {tiposDoc.map((t) => (
-                  <option key={t.id_tipo} value={t.id_tipo}>{t.nombre}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Número de documento" required>
-              <input type="number" placeholder="Ej: 1234567890"
-                value={form.numero_identificacion}
-                onChange={(e) => setForm({ ...form, numero_identificacion: e.target.value })}
-                style={inputStyle} />
-            </Field>
-          </div>
 
-          <button
-            onClick={buscarParticipante}
-            disabled={botonBuscarDeshabilitado}
-            className={`px-gap-md py-2 rounded-lg text-on-secondary font-label-lg text-label-lg uppercase tracking-wider mb-gap-md transition-colors ${
-              botonBuscarDeshabilitado ? "bg-outline-variant cursor-not-allowed" : "bg-secondary hover:bg-on-secondary-fixed"
-            }`}
-          >
-            {buscando ? "Buscando..." : "Buscar participante"}
-          </button>
+          <Field label="Nombre del participante" required>
+            <Autocomplete
+              value={textoBusqueda}
+              onChange={(texto) => { setTextoBusqueda(texto); setParticipante(null); }}
+              onSelect={seleccionarParticipante}
+              buscar={buscarSugerencias}
+              placeholder="Escribe al menos 2 letras del nombre..."
+            />
+          </Field>
 
           {participante && (
             <div className="bg-green-50 border border-green-200 rounded-lg px-gap-sm py-gap-xs mb-gap-lg flex items-center gap-gap-xs">

@@ -108,3 +108,47 @@ def test_desactivar_usuario_caso_feliz(client, db_session, roles, admin_token):
     cuerpo = res.json()
     assert cuerpo["success"] is True
     assert cuerpo["data"]["estado_activo"] is False
+
+
+def test_buscar_usuarios_por_nombre_sugiere_coincidencias_parciales(db_session, client, roles, instructor_token):
+    coincide = Usuario(
+        tipo_registro="usuario", nombre="Mariana", apellido="Restrepo",
+        correo="mariana.restrepo@test.com", password_hash=hash_password("123"),
+        id_rol=roles["Participante"].id_rol, estado_activo=True,
+    )
+    no_coincide = Usuario(
+        tipo_registro="usuario", nombre="Carlos", apellido="Perez",
+        correo="carlos.perez@test.com", password_hash=hash_password("123"),
+        id_rol=roles["Participante"].id_rol, estado_activo=True,
+    )
+    db_session.add_all([coincide, no_coincide])
+    db_session.commit()
+
+    res = client.get("/api/usuarios/buscar?q=maria", headers=_headers(instructor_token))
+
+    assert res.status_code == 200
+    nombres = [u["nombre"] for u in res.json()]
+    assert "Mariana Restrepo" in nombres
+    assert all("Carlos" not in n for n in nombres)
+
+
+def test_buscar_usuarios_por_nombre_ignora_inactivos(db_session, client, roles, instructor_token):
+    inactivo = Usuario(
+        tipo_registro="usuario", nombre="Ignacio", apellido="Soto",
+        correo="ignacio.soto@test.com", password_hash=hash_password("123"),
+        id_rol=roles["Participante"].id_rol, estado_activo=False,
+    )
+    db_session.add(inactivo)
+    db_session.commit()
+
+    res = client.get("/api/usuarios/buscar?q=ignacio", headers=_headers(instructor_token))
+
+    assert res.status_code == 200
+    assert res.json() == []
+
+
+def test_buscar_usuarios_por_nombre_con_texto_muy_corto_no_devuelve_nada(client, instructor_token):
+    res = client.get("/api/usuarios/buscar?q=m", headers=_headers(instructor_token))
+
+    assert res.status_code == 200
+    assert res.json() == []

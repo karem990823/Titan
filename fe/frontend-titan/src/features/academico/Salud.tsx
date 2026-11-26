@@ -2,21 +2,20 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
-import { API_INSCRIPCIONES, API_SALUD, API_TIPOS_IDENTIFICACION, inputStyle } from "../../constants/color";
-import type { ApiResponse, Participante, RegistroSalud, TipoDocumento, ToastType } from "../../types";
+import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
+import { API_SALUD, API_USUARIOS, inputStyle } from "../../constants/color";
+import type { ApiResponse, Participante, RegistroSalud, ToastType } from "../../types";
 
 interface SaludProps {
   onToast: (message: string, type: ToastType) => void;
 }
 
 function Salud({ onToast }: SaludProps) {
-  const [tiposDoc, setTiposDoc] = useState<TipoDocumento[]>([]);
   const [registros, setRegistros] = useState<RegistroSalud[]>([]);
 
-  const [idTipo, setIdTipo] = useState("");
-  const [numero, setNumero] = useState("");
+  const [textoBusqueda, setTextoBusqueda] = useState("");
+  const [ultimosResultados, setUltimosResultados] = useState<Participante[]>([]);
   const [trabajador, setTrabajador] = useState<Participante | null>(null);
-  const [buscando, setBuscando] = useState(false);
 
   const [apto, setApto] = useState<"SI" | "NO">("SI");
   const [restricciones, setRestricciones] = useState("");
@@ -32,28 +31,25 @@ function Salud({ onToast }: SaludProps) {
   };
 
   useEffect(() => {
-    apiFetch<TipoDocumento[]>(`${API_TIPOS_IDENTIFICACION}/`).then(setTiposDoc).catch(() => {});
     cargarRegistros();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const buscarTrabajador = async () => {
-    if (!idTipo || !numero) {
-      onToast("Selecciona el tipo y número de documento.", "error");
-      return;
-    }
-    setBuscando(true);
-    setTrabajador(null);
-    try {
-      const data = await apiFetch<Participante>(
-        `${API_INSCRIPCIONES}/participantes/buscar?id_tipo=${idTipo}&numero=${numero}`
-      );
-      setTrabajador(data);
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : "Trabajador no encontrado.", "error");
-    } finally {
-      setBuscando(false);
-    }
+  const buscarSugerencias = async (texto: string): Promise<Sugerencia[]> => {
+    const resultados = await apiFetch<Participante[]>(`${API_USUARIOS}/buscar?q=${encodeURIComponent(texto)}`);
+    setUltimosResultados(resultados);
+    return resultados.map((p) => ({
+      id: p.id_usuario,
+      etiqueta: p.nombre,
+      subetiqueta: `${p.tipo_documento} ${p.numero_identificacion}`,
+    }));
+  };
+
+  const seleccionarTrabajador = (s: Sugerencia) => {
+    const encontrado = ultimosResultados.find((p) => p.id_usuario === s.id);
+    if (!encontrado) return;
+    setTrabajador(encontrado);
+    setTextoBusqueda(encontrado.nombre);
   };
 
   const registrarExamen = async (e: React.FormEvent) => {
@@ -77,8 +73,7 @@ function Salud({ onToast }: SaludProps) {
       });
       onToast("Examen médico registrado correctamente.", "success");
       setTrabajador(null);
-      setIdTipo("");
-      setNumero("");
+      setTextoBusqueda("");
       setApto("SI");
       setRestricciones("");
       setObservaciones("");
@@ -92,7 +87,6 @@ function Salud({ onToast }: SaludProps) {
     }
   };
 
-  const botonBuscarDeshabilitado = buscando || !idTipo || !numero;
   const botonRegistrarDeshabilitado = guardando || !trabajador || !fechaExamen || !fechaVencimiento;
 
   return (
@@ -104,29 +98,15 @@ function Salud({ onToast }: SaludProps) {
           <p className="font-headline-sm text-headline-sm text-on-surface mb-gap-sm pb-gap-xs border-b border-outline-variant/30">
             1. Buscar trabajador
           </p>
-          <div className="grid grid-cols-2 gap-x-gap-md">
-            <Field label="Tipo de documento" required>
-              <select value={idTipo} onChange={(e) => setIdTipo(e.target.value)} style={{ ...inputStyle, appearance: "none" }}>
-                <option value="">Seleccionar...</option>
-                {tiposDoc.map((t) => (
-                  <option key={t.id_tipo} value={t.id_tipo}>{t.nombre}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Número de documento" required>
-              <input type="number" value={numero} onChange={(e) => setNumero(e.target.value)} style={inputStyle} />
-            </Field>
-          </div>
-          <button
-            type="button"
-            onClick={buscarTrabajador}
-            disabled={botonBuscarDeshabilitado}
-            className={`px-gap-md py-2 rounded-lg text-on-secondary font-label-lg text-label-lg uppercase tracking-wider mb-gap-md transition-colors ${
-              botonBuscarDeshabilitado ? "bg-outline-variant cursor-not-allowed" : "bg-secondary hover:bg-on-secondary-fixed"
-            }`}
-          >
-            {buscando ? "Buscando..." : "Buscar trabajador"}
-          </button>
+          <Field label="Nombre del trabajador" required>
+            <Autocomplete
+              value={textoBusqueda}
+              onChange={(texto) => { setTextoBusqueda(texto); setTrabajador(null); }}
+              onSelect={seleccionarTrabajador}
+              buscar={buscarSugerencias}
+              placeholder="Escribe al menos 2 letras del nombre..."
+            />
+          </Field>
 
           {trabajador && (
             <div className="bg-green-50 border border-green-200 rounded-lg px-gap-sm py-gap-xs mb-gap-lg">
