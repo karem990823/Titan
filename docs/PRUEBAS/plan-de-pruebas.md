@@ -49,11 +49,11 @@ Ningún nivel de prueba toca la base de datos de desarrollo (`titan`, puerto 330
 
 | | Backend | Frontend | E2E |
 |---|---|---|---|
-| Pruebas | 116 (97 unitarias/API + 19 de integración) | 52 | 18 |
-| Cobertura real | 47% | 13% | — (no aplica cobertura de línea a E2E) |
+| Pruebas | 232 (213 unitarias/API + 19 de integración) | 108 | 18 |
+| Cobertura real | 69% | 20% | — (no aplica cobertura de línea a E2E) |
 | Meta del programa | 80% | 80% | — |
 
-**186 pruebas automatizadas en total, todas en verde** (ver comando exacto para correr cada suite en el [README](../../README.md#pruebas)). La brecha hacia el 80% de cobertura está documentada y priorizada en [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](../REFLEXION/reflexion-backends-y-deuda-tecnica.md).
+**358 pruebas automatizadas en total, todas en verde** (ver comando exacto para correr cada suite en el [README](../../README.md#pruebas)). El CI completo de la semana 8 (`.github/workflows/tests.yml`: jobs `backend`, `frontend`, `integration` con MySQL real, `e2e`) corre esto en cada PR, con artefactos de cobertura y de Playwright. La brecha hacia el 80% de cobertura está documentada y priorizada en [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](../REFLEXION/reflexion-backends-y-deuda-tecnica.md) — el backend subió de 47% a 69% y el frontend de 13% a 20% en la última ronda de pruebas antes de la entrega, pero ninguno llegó al 80%: con el tiempo restante, se priorizó escribir pruebas reales sobre inflar el número.
 
 ## 6. Datos de prueba
 
@@ -72,6 +72,5 @@ El equipo rotó por las 4 capas de prueba (Front, API, BD, E2E) semana a semana 
 
 ## 9. Riesgos conocidos
 
-- La cobertura real (46% backend, 10% frontend) está lejos de la meta del 80%; ver priorización en la reflexión de deuda técnica.
-- El CI actual (`tests.yml`) solo corre el job de backend — un cambio que rompa un componente de frontend o un flujo E2E no se detecta automáticamente en cada PR todavía.
+- La cobertura real (69% backend, 20% frontend) sigue lejos de la meta del 80% del bootcamp; ver priorización en la reflexión de deuda técnica. El backend se acercó bastante; el frontend tenía una base mucho más baja (13%) y 30+ pantallas sin ninguna prueba, así que llegar a 80% ahí requeriría más tiempo del que queda antes de la entrega.
 - No hay un registro formal de defectos con severidad antes de este documento (ver [`registro-de-defectos.md`](./registro-de-defectos.md), que corrige esto retroactivamente con los hallazgos reales del proyecto).

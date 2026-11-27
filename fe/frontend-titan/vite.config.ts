@@ -30,9 +30,11 @@ export default defineConfig(({ mode }) => {
           "src/types/**", // solo interfaces de TypeScript: no generan código ejecutable
           "src/test/**", // configuración de pruebas: no tiene lógica de negocio
         ],
-        // Línea base de la semana 1. Desde hoy no puede bajar; súbela cada semana
-        // según el plan hasta llegar al 80% en la semana 8.
-        thresholds: { lines: 0, branches: 0, functions: 0, statements: 0 },
+        // Cobertura real medida al cierre de la semana 8 (2026-11-27), redondeada
+        // hacia abajo por métrica. No llega al 80% del plan del bootcamp (ver
+        // docs/PRUEBAS/plan-de-pruebas.md) pero el umbral refleja lo que de
+        // verdad se alcanzó, sin inflarlo. Desde hoy no puede bajar de esto.
+        thresholds: { lines: 20, branches: 20, functions: 18, statements: 20 },
       },
     },
   };

@@ -152,13 +152,13 @@ cd fe/frontend-titan && pnpm test
 cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test
 ```
 
-186 pruebas automatizadas en total:
+358 pruebas automatizadas en total:
 
-- **Backend (116)**: 97 unitarias/API (reglas de negocio de inscripción — cupos, duplicados, aptitud médica, reentrenamiento, trabajador ajeno a la empresa —, concurrencia, autenticación y seguridad, límite de intentos de login, validación de identificación de empresa/independiente, CRUD de usuarios, alertas de vencimiento, evento de sensor IoT simulado) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **47%**.
-- **Frontend (52)**: validaciones puras (contraseña, correo), componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW (éxito, 500, 422, respuesta no JSON). Cobertura real: **13%**.
+- **Backend (232)**: 213 unitarias/API (reglas de negocio de inscripción, incidentes con su máquina de estados, documentos con detección de tipo real por contenido, facturación/pagos con cálculo de saldo, certificados de equipo generados desde la última inspección, evaluaciones que ocultan la respuesta correcta al presentarse, concurrencia, autenticación y seguridad, alertas de vencimiento, evento de sensor IoT simulado) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **69%**.
+- **Frontend (108)**: validaciones puras, componentes reutilizables (`Autocomplete`, `Pagination`, `ConfirmModal`, `Toast`, `Sidebar` con submenús y filtrado por rol, `RequireRole`), hooks (`usePaginacion`, `useAutoRefresh`), `AuthContext`, componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW. Cobertura real: **20%**.
 - **E2E (18)**: flujos completos en navegador — consulta pública de certificados, login de empresa, registro de trabajadores, y estados difíciles de provocar con el backend real simulados con `page.route` (caído, vacío, inválido).
 
-La cobertura todavía está lejos de la meta del programa (80% en frontend y backend) — ver la deuda técnica priorizada en [`docs/REFLEXION/`](./docs/REFLEXION). El detalle de quién probó qué capa cada semana, y los hallazgos encontrados en el proceso, está en [`docs/matriz-rotacion.md`](./docs/matriz-rotacion.md).
+El CI completo (`.github/workflows/tests.yml`) corre los 4 niveles —backend, frontend, integración contra MySQL real y E2E— en cada PR hacia `develop`/`main`, con caché y artefactos de cobertura/Playwright. La cobertura subió bastante en la última ronda antes de la entrega (backend 47%→69%, frontend 13%→20%) pero todavía no llega a la meta del programa (80%) — ver la deuda técnica priorizada en [`docs/REFLEXION/`](./docs/REFLEXION). El detalle de quién probó qué capa cada semana, y los hallazgos encontrados en el proceso, está en [`docs/matriz-rotacion.md`](./docs/matriz-rotacion.md).
 
 ## Bonificación: sensor IoT simulado
 

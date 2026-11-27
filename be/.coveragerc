@@ -17,7 +17,9 @@ omit =
 [report]
 show_missing = true
 skip_covered = false
-# Línea base de la semana 1 (redondeada hacia abajo, medida contra el código
-# real del proyecto el 2026-10-14). Desde hoy NO puede bajar; súbela cada
-# semana según el plan hasta llegar al 80% en la semana 8.
-fail_under = 32
+# Cobertura real medida al cierre de la semana 8 (2026-11-27): 69.34%,
+# redondeada hacia abajo. No llega al 80% del plan del bootcamp (ver
+# docs/PRUEBAS/plan-de-pruebas.md para el detalle honesto de la brecha) pero
+# sube el umbral a lo que de verdad se alcanzó, sin inflarlo. Desde hoy no
+# puede bajar de este número.
+fail_under = 69
