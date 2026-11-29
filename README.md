@@ -115,26 +115,36 @@ Cada `.env.example` del repo tiene su propio propósito — no son intercambiabl
 
 ## Pruebas
 
+El proyecto tiene cuatro suites de pruebas. Las cuatro corren en cada Pull Request (`.github/workflows/tests.yml`: jobs `backend`, `frontend`, `integration` y `e2e`).
+
+| Suite | Dónde | Cómo correrla |
+|---|---|---|
+| Backend (unitarias y de API, con SQLite temporal) | `be/tests/` | `cd be && pytest -v` (o `docker compose exec be pytest -v` con el stack levantado) |
+| Integración (MySQL real y desechable) | `be/tests/integracion/` | Ver abajo. Sin `TEST_DATABASE_URL` estas pruebas se saltan |
+| Frontend (Vitest + Testing Library) | `fe/frontend-titan/` | `cd fe/frontend-titan && pnpm test` |
+| E2E (Playwright, navegador real) | `e2e/` | Ver [`e2e/README.md`](./e2e/README.md): `cd e2e && pnpm test` |
+
+Las pruebas de backend nunca tocan la base de desarrollo, y `pytest` mide cobertura y falla si baja del 30 % (`be/pytest.ini`).
+
+**Pruebas de integración (MySQL real):**
+
 ```bash
-docker compose exec be pytest -v          # con el stack ya levantado
-# o, fuera de Docker, con el venv del backend activo:
-cd be && pytest -v
+docker compose --profile integracion up -d db-test      # BD desechable en el puerto 3307
+cd be
+export TEST_DATABASE_URL=mysql+pymysql://titan_test:titan_test@127.0.0.1:3307/titan_test   # Windows PowerShell: $env:TEST_DATABASE_URL="..."
+pytest -v
 ```
 
-Hay **33 pruebas automatizadas** en `be/tests/`, que usan una base SQLite temporal (nunca la de desarrollo):
+**Última medición documentada** (ver [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md)): 232 pruebas de backend (213 unitarias y de API + 19 de integración), 108 de frontend y 18 E2E. El total exacto de cada corrida lo imprime el propio comando.
 
-| Archivo | Pruebas | Qué cubre |
-|---|---|---|
-| `test_inscripcion.py` | 7 | Las 5 validaciones de negocio de `inscribir_participante` (cupos, inscripción duplicada, aptitud médica, requisito de reentrenamiento, trabajador ajeno a la empresa) y una prueba de concurrencia (5 inscripciones simultáneas sobre el último cupo, sin sobreventa) |
-| `test_auth.py` | 14 | Login (éxito, errores, bloqueo a los 5 intentos), `/me`, control de acceso por rol y recuperación de contraseña |
-| `test_seguridad.py` | 9 | Hash de contraseñas, tokens JWT (válido, expirado, manipulado) y endpoints públicos y de catálogo |
-| `test_health.py` | 3 | Endpoint `/health` (200 con base activa, 503 con base caída) y que todos los endpoints tengan resumen en Swagger |
-
-El plan completo está en [`docs/PRUEBAS/plan_de_pruebas.md`](./docs/PRUEBAS/plan_de_pruebas.md). Para guardar un reporte de ejecución: `cd be && pytest -v --tb=short > reporte_pruebas.txt`.
+Documentos de pruebas:
+- [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md): alcance, niveles, ambientes y criterios de entrada y salida.
+- [`docs/PRUEBAS/registro-de-defectos.md`](./docs/PRUEBAS/registro-de-defectos.md): defectos encontrados, con severidad y estado.
+- [`docs/EVIDENCIAS/punto-9-pruebas.md`](./docs/EVIDENCIAS/punto-9-pruebas.md): reporte de ejecución con capturas.
 
 ## API
 
-El backend expone 119 endpoints (incluido `GET /health`, que verifica la conexión a la base de datos). Swagger interactivo en http://localhost:8000/docs y referencia resumida en [`docs/API.md`](./docs/API.md).
+El backend expone **123 endpoints**: 121 en 30 módulos de rutas (incluido `POST /api/iot/eventos`) más `GET /` y `GET /health`, que verifica la conexión a la base de datos. Swagger interactivo en http://localhost:8000/docs y referencia resumida en [`docs/API.md`](./docs/API.md).
 
 ## Auditoría de dependencias
 
@@ -155,13 +165,16 @@ Toda la documentación funcional vive en [`docs/`](./docs), en Markdown:
 - [`docs/HISTORIAS DE USUARIO/`](./docs/HISTORIAS%20DE%20USUARIO) — historias de usuario (HU)
 - [`docs/CASOS DE USO/`](./docs/CASOS%20DE%20USO) — casos de uso (CU) detallados
 - [`docs/RESTRICCIONES/`](./docs/RESTRICCIONES) — restricciones del proyecto
+- [`docs/UML/`](./docs/UML) — diagramas de clases y de secuencia
 - [`docs/ARQUITECTURA/arquitectura.md`](./docs/ARQUITECTURA/arquitectura.md) — arquitectura, stack tecnológico y convenciones de código
 - [`docs/ARQUITECTURA/diagrama_arquitectura.md`](./docs/ARQUITECTURA/diagrama_arquitectura.md) — diagramas de arquitectura, despliegue y flujo de petición
+- [`docs/SCRUM/`](./docs/SCRUM) — backlog, sprints, estimación, Planning Poker, asignación de tareas y feedback del equipo
 - [`docs/API.md`](./docs/API.md) — referencia de la API
-- [`docs/PRUEBAS/plan_de_pruebas.md`](./docs/PRUEBAS/plan_de_pruebas.md) — plan de pruebas
-- [`docs/DESPLIEGUE.md`](./docs/DESPLIEGUE.md) — variables de entorno, despliegue y solución de errores
-- [`docs/CONCLUSION_DOCUMENTACION.md`](./docs/CONCLUSION_DOCUMENTACION.md) — conclusión de la documentación
-- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — ramas, commits y Pull Requests
+- [`docs/PRUEBAS/`](./docs/PRUEBAS) — plan de pruebas y registro de defectos
+- [`docs/EVIDENCIAS/`](./docs/EVIDENCIAS) — reporte de ejecución de pruebas y capturas
+- [`docs/IOT/simulacion-iot.md`](./docs/IOT/simulacion-iot.md) — simulación del sensor de arnés (bonificación IoT)
+- [`docs/REFLEXION/`](./docs/REFLEXION) — reflexión comparativa de backends y deuda técnica
+- [`docs/CONCLUSION_DOCUMENTACION.md`](./docs/CONCLUSION_DOCUMENTACION.md) — conclusión de la documentación general
 
 ## Stack
 
