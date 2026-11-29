@@ -15,8 +15,8 @@ Reglas:
 |---|---|---|---|---|---|---|---|---|---|
 | @karem990823 | E2E | BD | Front: RegistrarTrabajador | API: usuarios | E2E: ConsultaCertificado (page.route) | | | | |
 | @Johan-Millan | E2E | FRONT | Front: CrearPassword | E2E: seguridad y errores | Front: OlvidePassword | E2E: BD real, datos propios | E2E: acceso (login y recuperar contraseña) | | |
-| @enriquevasilescu-ops | E2E | API | Front: MisCertificados | BD: programaciones | API: correo (dobles) | BD: restricciones de usuarios (MySQL real) | E2E: registrar trabajador | | |
-| @nicolgomez1708-del | E2E | E2e | Front: ConsultaCertificado | Front: certificados públicos (contrato) ⚠️ verificar con Paula | BD: repositorio de usuarios (dobles) | API: usuarios contra MySQL real | E2E: consulta de certificados | BD: CI con MySQL y cobertura de ramas | |
+| @enriquevasilescu-ops | E2E | API | Front: MisCertificados | BD: programaciones | API: correo (dobles) | BD: restricciones de usuarios (MySQL real) | E2E: registrar trabajador | API: CI de integración | |
+| @nicolgomez1708-del | E2E | E2e | Front: ConsultaCertificado | Front: certificados públicos (contrato) | BD: repositorio de usuarios (dobles) | API: usuarios contra MySQL real | E2E: consulta de certificados | BD: CI con MySQL y cobertura de ramas | |
 
 ## Cobertura semanal
 
