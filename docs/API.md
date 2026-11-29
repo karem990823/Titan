@@ -1,13 +1,14 @@
 # Documentación de la API — TITAN (backend FastAPI)
 
-API REST del backend de TITAN. Hay **119 endpoints** repartidos en **30 módulos**. Todos tienen resumen en Swagger (una prueba automática lo verifica). La fuente completa y siempre actualizada (parámetros, cuerpos de petición y respuestas) es Swagger: **http://localhost:8000/docs**.
+API REST del backend de TITAN. Hay **123 endpoints**: 121 repartidos en 30 módulos de rutas, más `GET /` y `GET /health`. La fuente completa y siempre actualizada (parámetros, cuerpos de petición y respuestas) es Swagger: **http://localhost:8000/docs**.
 
 ## Convenciones
 
 - **URL base:** `http://localhost:8000`
 - **Formato:** JSON. Las respuestas exitosas usan `{"success": true, "message": "...", "data": ...}`.
-- **Autenticación:** tras `POST /api/auth/login` se recibe un `access_token` (JWT, 60 min por defecto). Se envía en cada petición con el encabezado `Authorization: Bearer <token>`.
-- **Rutas sin token:** `POST /api/auth/login`, `POST /api/auth/olvide-password`, `POST /api/auth/restablecer-password`, `GET /api/tipos-identificacion/`, la raíz `GET /` y `GET /health`. Las demás requieren token y, según el caso, un rol específico (por ejemplo, `GET /api/usuarios/` es solo para administrador).
+- **Autenticación de personas:** tras `POST /api/auth/login` se recibe un `access_token` (JWT, 60 min por defecto). Se envía en cada petición con el encabezado `Authorization: Bearer <token>`.
+- **Autenticación de dispositivos IoT:** `POST /api/iot/eventos` no usa JWT, sino el encabezado `X-IoT-Key` con el valor de la variable `IOT_API_KEY` (ver [`docs/IOT/simulacion-iot.md`](./IOT/simulacion-iot.md)).
+- **Rutas sin token (confirmadas):** `POST /api/auth/login`, `POST /api/auth/olvide-password`, `POST /api/auth/restablecer-password`, `GET /api/tipos-identificacion/`, `GET /` y `GET /health`. Las demás requieren token y, según el caso, un rol específico (por ejemplo, `GET /api/usuarios/` es solo para administrador). Swagger muestra cuáles exigen autenticación.
 - **Códigos de error:**
 
 | Código | Significado |
@@ -32,24 +33,15 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 
 ## Endpoints por módulo
 
-### Alertas (2)
+### Alertas (3)
 
 | Método | Ruta |
 |---|---|
 | POST | `/api/alertas/generar` |
 | GET | `/api/alertas/` |
+| GET | `/api/alertas/mis-alertas` |
 
-### Aptitud médica (salud) (5)
-
-| Método | Ruta |
-|---|---|
-| GET | `/api/salud/` |
-| GET | `/api/salud/trabajador/{id_trabajador}` |
-| POST | `/api/salud/` |
-| PUT | `/api/salud/{id_salud}` |
-| DELETE | `/api/salud/{id_salud}` |
-
-### Asistencia (2)
+### Asistencias (2)
 
 | Método | Ruta |
 |---|---|
@@ -65,7 +57,17 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | POST | `/api/auth/restablecer-password` |
 | GET | `/api/auth/me` |
 
-### Certificados de indumentaria (7)
+### Certificados (5)
+
+| Método | Ruta |
+|---|---|
+| GET | `/api/certificados/` |
+| GET | `/api/certificados/publico/buscar` |
+| GET | `/api/certificados/publico/{id_certificado}/descargar` |
+| GET | `/api/certificados/mis-trabajadores` |
+| GET | `/api/certificados/{id_certificado}/descargar` |
+
+### Certificados Indumentaria (7)
 
 | Método | Ruta |
 |---|---|
@@ -76,16 +78,6 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | DELETE | `/api/certificados-indumentaria/{id_certificado_equipo}` |
 | POST | `/api/certificados-indumentaria/generar/{id_indumentaria}` |
 | GET | `/api/certificados-indumentaria/{id_certificado_equipo}/descargar` |
-
-### Certificados de participantes (5)
-
-| Método | Ruta |
-|---|---|
-| GET | `/api/certificados/` |
-| GET | `/api/certificados/publico/buscar` |
-| GET | `/api/certificados/publico/{id_certificado}/descargar` |
-| GET | `/api/certificados/mis-trabajadores` |
-| GET | `/api/certificados/{id_certificado}/descargar` |
 
 ### Cursos (1)
 
@@ -99,14 +91,14 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 |---|---|
 | GET | `/api/dashboard/resumen` |
 
-### Detalle de factura (2)
+### Detalle Factura (2)
 
 | Método | Ruta |
 |---|---|
 | PUT | `/api/detalle-factura/{id_detalle}` |
 | DELETE | `/api/detalle-factura/{id_detalle}` |
 
-### Documentos de trabajadores (3)
+### Documentos (3)
 
 | Método | Ruta |
 |---|---|
@@ -128,7 +120,7 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | POST | `/api/evaluaciones/{id_evaluacion}/preguntas` |
 | POST | `/api/evaluaciones/{id_evaluacion}/presentar` |
 
-### Evaluaciones presentadas (2)
+### Evaluaciones Presentadas (2)
 
 | Método | Ruta |
 |---|---|
@@ -148,7 +140,7 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | POST | `/api/facturas/{id_factura}/detalles` |
 | GET | `/api/facturas/{id_factura}/pagos` |
 
-### Incidentes (accidentes) (9)
+### Incidentes de seguridad (9)
 
 | Método | Ruta |
 |---|---|
@@ -162,7 +154,7 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | POST | `/api/accidentes/{id_accidente}/evidencia` |
 | GET | `/api/accidentes/{id_accidente}/evidencia` |
 
-### Indumentaria (equipos) (5)
+### Indumentaria (5)
 
 | Método | Ruta |
 |---|---|
@@ -179,7 +171,7 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | POST | `/api/inscripciones/{id_programacion}` |
 | GET | `/api/inscripciones/participantes/buscar` |
 
-### Inspecciones de indumentaria (5)
+### Inspecciones Indumentaria (5)
 
 | Método | Ruta |
 |---|---|
@@ -189,7 +181,13 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | PUT | `/api/inspecciones-indumentaria/{id_inspeccion}` |
 | DELETE | `/api/inspecciones-indumentaria/{id_inspeccion}` |
 
-### Métodos de pago (5)
+### IoT (1)
+
+| Método | Ruta |
+|---|---|
+| POST | `/api/iot/eventos` |
+
+### Métodos de Pago (5)
 
 | Método | Ruta |
 |---|---|
@@ -217,7 +215,7 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | DELETE | `/api/preguntas/{id_pregunta}` |
 | POST | `/api/preguntas/{id_pregunta}/respuestas` |
 
-### Programación de cursos (6)
+### Programaciones (6)
 
 | Método | Ruta |
 |---|---|
@@ -260,6 +258,16 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 |---|---|
 | GET | `/api/roles/` |
 
+### Salud (5)
+
+| Método | Ruta |
+|---|---|
+| GET | `/api/salud/` |
+| GET | `/api/salud/trabajador/{id_trabajador}` |
+| POST | `/api/salud/` |
+| PUT | `/api/salud/{id_salud}` |
+| DELETE | `/api/salud/{id_salud}` |
+
 ### Solicitudes de contacto (3)
 
 | Método | Ruta |
@@ -268,23 +276,24 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | GET | `/api/solicitudes-contacto/` |
 | PUT | `/api/solicitudes-contacto/{id_solicitud}` |
 
-### Tipos de accidente (1)
+### Tipos de incidente (1)
 
 | Método | Ruta |
 |---|---|
 | GET | `/api/tipos-accidente/` |
 
-### Tipos de identificación (1)
+### Tipos Identificación (1)
 
 | Método | Ruta |
 |---|---|
 | GET | `/api/tipos-identificacion/` |
 
-### Usuarios (10)
+### Usuarios (11)
 
 | Método | Ruta |
 |---|---|
 | GET | `/api/usuarios/instructores` |
+| GET | `/api/usuarios/buscar` |
 | POST | `/api/usuarios/` |
 | GET | `/api/usuarios/` |
 | PUT | `/api/usuarios/{id_usuario}` |
@@ -300,4 +309,5 @@ curl http://localhost:8000/api/auth/me -H "Authorization: Bearer <access_token>"
 | Método | Ruta |
 |---|---|
 | GET | `/` |
+| GET | `/health` |
 | GET | `/health` |
