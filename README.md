@@ -113,63 +113,28 @@ Cada `.env.example` del repo tiene su propio propósito — no son intercambiabl
 
 **`base/.env.example`** (para correr solo la base de datos fuera del stack completo, con `base/docker-compose.yml`): mismas 4 variables que `root.env.example`.
 
-## Estructura de base de datos
-
-MySQL 8, 34 tablas relacionales (esquema completo en [`base/titan.sql`](./base/titan.sql); diagrama entidad-relación en [`base/ER_TITAN.svg`](./base/ER_TITAN.svg)). Agrupadas por dominio:
-
-| Dominio | Tablas principales |
-|---|---|
-| Usuarios y acceso | `usuarios`, `roles`, `tipo_identificacion`, `password_reset_tokens` |
-| Académico | `cursos`, `programacion_cursos`, `inscripciones`, `asistencias`, `disponibilidad` |
-| Evaluación | `evaluaciones`, `preguntas`, `respuestas`, `evaluaciones_presentadas`, `resultados` |
-| Certificación | `certificados`, `certificados_indumentaria` |
-| Seguridad y equipos | `indumentaria`, `inspecciones_indumentaria`, `salud` |
-| Incidentes | `accidentes`, `tipos_accidente`, `historial_estado_incidente`, `evidencias_incidente` |
-| Documentos y facturación | `documentos`, `facturas`, `detalle_factura`, `pagos`, `metodo_pago` |
-| Alertas y reportes | `alertas`, `tipos_alerta`, `reportes`, `consolidados_mensuales`, `consolidado_participantes` |
-| Público | `solicitudes_contacto` |
-
-`usuarios` es la tabla central: un mismo registro representa, según `tipo_registro`, una empresa, un trabajador (sin acceso al sistema, solo datos) o una cuenta con login (instructor/administrador); `id_empresa` es una auto-referencia a la misma tabla.
-
-La **primera carga** la hace MySQL automáticamente al crear el contenedor (`docker-entrypoint-initdb.d`, ver `docker-compose.yml`): primero `base/titan.sql` (esquema) y luego `base/inserts.sql` (datos semilla — cursos, roles, usuarios de prueba y las credenciales de la tabla de arriba). Si cambias cualquiera de los dos archivos, el contenedor ya inicializado no los vuelve a leer: hace falta `./scripts/stop.sh --volumes && ./scripts/start.sh` para recrear el volumen de datos desde cero.
-
 ## Pruebas
 
 ```bash
-# Backend — unitarias + API (con SQLite aislado, no toca la BD de desarrollo)
-docker compose exec be pytest -v
+docker compose exec be pytest -v          # con el stack ya levantado
 # o, fuera de Docker, con el venv del backend activo:
 cd be && pytest -v
-
-# Backend — integración contra MySQL real (BD desechable aparte, nunca la de desarrollo)
-docker compose --profile integracion up -d db-test
-docker compose exec -e TEST_DATABASE_URL="mysql+pymysql://titan_test:titan_test@db-test:3306/titan_test" be pytest tests/integracion -v
-
-# Frontend — componentes y lógica pura (Vitest + Testing Library + MSW)
-cd fe/frontend-titan && pnpm test
-
-# End-to-end (Playwright, navegador real) — requiere db + be levantados y el puerto 5173 libre
-cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test
 ```
 
-358 pruebas automatizadas en total:
+Hay **33 pruebas automatizadas** en `be/tests/`, que usan una base SQLite temporal (nunca la de desarrollo):
 
-- **Backend (232)**: 213 unitarias/API (reglas de negocio de inscripción, incidentes con su máquina de estados, documentos con detección de tipo real por contenido, facturación/pagos con cálculo de saldo, certificados de equipo generados desde la última inspección, evaluaciones que ocultan la respuesta correcta al presentarse, concurrencia, autenticación y seguridad, alertas de vencimiento, evento de sensor IoT simulado) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **69%**.
-- **Frontend (108)**: validaciones puras, componentes reutilizables (`Autocomplete`, `Pagination`, `ConfirmModal`, `Toast`, `Sidebar` con submenús y filtrado por rol, `RequireRole`), hooks (`usePaginacion`, `useAutoRefresh`), `AuthContext`, componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW. Cobertura real: **20%**.
-- **E2E (18)**: flujos completos en navegador — consulta pública de certificados, login de empresa, registro de trabajadores, y estados difíciles de provocar con el backend real simulados con `page.route` (caído, vacío, inválido).
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `test_inscripcion.py` | 7 | Las 5 validaciones de negocio de `inscribir_participante` (cupos, inscripción duplicada, aptitud médica, requisito de reentrenamiento, trabajador ajeno a la empresa) y una prueba de concurrencia (5 inscripciones simultáneas sobre el último cupo, sin sobreventa) |
+| `test_auth.py` | 14 | Login (éxito, errores, bloqueo a los 5 intentos), `/me`, control de acceso por rol y recuperación de contraseña |
+| `test_seguridad.py` | 9 | Hash de contraseñas, tokens JWT (válido, expirado, manipulado) y endpoints públicos y de catálogo |
+| `test_health.py` | 3 | Endpoint `/health` (200 con base activa, 503 con base caída) y que todos los endpoints tengan resumen en Swagger |
 
-El CI completo (`.github/workflows/tests.yml`) corre los 4 niveles —backend, frontend, integración contra MySQL real y E2E— en cada PR hacia `develop`/`main`, con caché y artefactos de cobertura/Playwright. La cobertura subió bastante en la última ronda antes de la entrega (backend 47%→69%, frontend 13%→20%) pero todavía no llega a la meta del programa (80%) — ver la deuda técnica priorizada en [`docs/REFLEXION/`](./docs/REFLEXION). El detalle de quién probó qué capa cada semana, y los hallazgos encontrados en el proceso, está en [`docs/matriz-rotacion.md`](./docs/matriz-rotacion.md).
+El plan completo está en [`docs/PRUEBAS/plan_de_pruebas.md`](./docs/PRUEBAS/plan_de_pruebas.md). Para guardar un reporte de ejecución: `cd be && pytest -v --tb=short > reporte_pruebas.txt`.
 
-## Bonificación: sensor IoT simulado
+## API
 
-TITAN incluye la simulación de un sensor de arnés (sin hardware real disponible para esta entrega) que reporta caídas o desconexiones del punto de anclaje: el backend recibe el evento en `POST /api/iot/eventos` y, si es anómalo, abre automáticamente un incidente en el módulo de Incidentes ya existente.
-
-```bash
-# Con el stack levantado (./scripts/start.sh)
-python scripts/simulador_iot.py --trabajador 1 --once
-```
-
-Detalle de diseño, por qué HTTP+API key en vez de MQTT, y las pruebas que lo cubren, en [`docs/IOT/simulacion-iot.md`](./docs/IOT/simulacion-iot.md).
+El backend expone 119 endpoints (incluido `GET /health`, que verifica la conexión a la base de datos). Swagger interactivo en http://localhost:8000/docs y referencia resumida en [`docs/API.md`](./docs/API.md).
 
 ## Auditoría de dependencias
 
@@ -180,7 +145,7 @@ cd fe/frontend-titan && pnpm audit --audit-level moderate
 cd be && uvx pip-audit -r requirements.txt
 ```
 
-El CI (`.github/workflows/docker-ci.yml`) corre ambos comandos en cada PR hacia `develop`/`main`; cualquier vulnerabilidad encontrada rompe el build.
+El CI (`.github/workflows/docker-ci.yml`) corre ambos comandos en cada PR hacia `develop`/`main` (ignorando explícitamente `PYSEC-2026-1325` de `ecdsa`, transitivo vía `python-jose` — sin fix publicado en ningún lado a la fecha; cualquier vulnerabilidad nueva sigue rompiendo el build).
 
 ## Documentación
 
@@ -191,19 +156,17 @@ Toda la documentación funcional vive en [`docs/`](./docs), en Markdown:
 - [`docs/CASOS DE USO/`](./docs/CASOS%20DE%20USO) — casos de uso (CU) detallados
 - [`docs/RESTRICCIONES/`](./docs/RESTRICCIONES) — restricciones del proyecto
 - [`docs/ARQUITECTURA/arquitectura.md`](./docs/ARQUITECTURA/arquitectura.md) — arquitectura, stack tecnológico y convenciones de código
-- [`base/ER_TITAN.svg`](./base/ER_TITAN.svg) — diagrama entidad-relación completo de las 34 tablas
-- [`docs/UML/diagramas-clases.md`](./docs/UML/diagramas-clases.md) y [`docs/UML/diagramas-secuencia.md`](./docs/UML/diagramas-secuencia.md) — diagramas UML de clases y de secuencia
-- [`docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md`](./docs/REFLEXION/reflexion-backends-y-deuda-tecnica.md) — comparación de los backends vistos en el programa y deuda técnica priorizada
-- [`docs/SCRUM/`](./docs/SCRUM) — backlog, planificación de sprints, estimación (Planning Poker), asignación de tareas y feedback de equipo
-- [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md) — alcance, niveles y ambientes de prueba
-- [`docs/PRUEBAS/registro-de-defectos.md`](./docs/PRUEBAS/registro-de-defectos.md) — defectos reales encontrados, severidad y corrección
-- [`docs/IOT/simulacion-iot.md`](./docs/IOT/simulacion-iot.md) — sensor de arnés simulado (bonificación)
+- [`docs/ARQUITECTURA/diagrama_arquitectura.md`](./docs/ARQUITECTURA/diagrama_arquitectura.md) — diagramas de arquitectura, despliegue y flujo de petición
+- [`docs/API.md`](./docs/API.md) — referencia de la API
+- [`docs/PRUEBAS/plan_de_pruebas.md`](./docs/PRUEBAS/plan_de_pruebas.md) — plan de pruebas
+- [`docs/DESPLIEGUE.md`](./docs/DESPLIEGUE.md) — variables de entorno, despliegue y solución de errores
+- [`docs/CONCLUSION_DOCUMENTACION.md`](./docs/CONCLUSION_DOCUMENTACION.md) — conclusión de la documentación
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — ramas, commits y Pull Requests
 
 ## Stack
 
-- **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, JWT (`PyJWT`), `passlib`/bcrypt, `fpdf2`
-- **Frontend:** TypeScript, React 19, Vite, React Router, pnpm, Tailwind CSS
-- **Pruebas:** pytest + pytest-cov (backend), Vitest + Testing Library + MSW (frontend), Playwright (E2E)
+- **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, JWT (`python-jose`), `passlib`/bcrypt, `fpdf2`
+- **Frontend:** TypeScript, React 19, Vite, React Router, pnpm
 - **Base de datos:** MySQL 8
 - **Infraestructura:** Docker + Docker Compose
 
