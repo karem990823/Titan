@@ -21,6 +21,14 @@ export default defineConfig(({ mode }) => {
       passWithNoTests: true,
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts", "./src/test/msw-setup.ts"],
+      // Un archivo al azar fallaba de forma intermitente (sin relación de
+      // lógica entre sí: validaciones puras, el cliente HTTP, componentes con
+      // timers) — típico de una condición de carrera en el pool de workers de
+      // Vitest bajo coverage, más probable en máquinas con poca CPU (como los
+      // runners de GitHub Actions) que en una máquina de desarrollo. Un solo
+      // fork ejecuta los archivos en serie: más lento, pero determinista.
+      pool: "forks",
+      poolOptions: { forks: { singleFork: true } },
       coverage: {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],
