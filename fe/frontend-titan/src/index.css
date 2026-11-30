@@ -160,3 +160,73 @@
   -webkit-font-feature-settings: "liga";
   -webkit-font-smoothing: antialiased;
 }
+
+/* Panel interno: detalles visuales compartidos por todas las pantallas (admin, empresa, usuario) */
+main .bg-surface-container-lowest.rounded-xl {
+  border-top: 3px solid var(--color-primary-container);
+  box-shadow: 0 4px 14px rgba(0, 28, 56, 0.08);
+  transition: box-shadow 0.2s ease;
+}
+main .bg-surface-container-lowest.rounded-xl:hover {
+  box-shadow: 0 8px 22px rgba(0, 28, 56, 0.16);
+}
+main thead th {
+  background: linear-gradient(90deg, var(--color-surface-container), var(--color-secondary-fixed));
+}
+main tbody tr {
+  transition: background-color 0.15s ease;
+}
+main tbody tr:hover {
+  background: var(--color-surface-container-low);
+}
+@keyframes titan-entrada {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > * { animation: titan-entrada 0.35s ease both; }
+}
+
+/* Versión más marcada del panel */
+main .bg-surface-container-lowest.rounded-xl {
+  border-top-width: 4px;
+  background-image: linear-gradient(to bottom, rgba(27, 58, 107, 0.08), transparent 110px);
+  box-shadow: 0 6px 18px rgba(0, 28, 56, 0.12);
+}
+main thead th {
+  color: var(--color-on-secondary-fixed);
+  font-weight: 700;
+  border-bottom: 2px solid var(--color-primary-container);
+}
+main button[class*="bg-primary-container"] {
+  background-image: linear-gradient(135deg, #c0161c, #7f1d1d);
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.35);
+}
+main input:focus,
+main select:focus,
+main textarea:focus {
+  outline: 2px solid var(--color-primary-container);
+  outline-offset: 1px;
+}
+
+/* Versión más marcada del panel */
+main .bg-surface-container-lowest.rounded-xl {
+  border-top-width: 4px;
+  background-image: linear-gradient(to bottom, rgba(27, 58, 107, 0.08), transparent 110px);
+  box-shadow: 0 6px 18px rgba(0, 28, 56, 0.12);
+}
+main thead th {
+  color: var(--color-on-secondary-fixed);
+  font-weight: 700;
+  border-bottom: 2px solid var(--color-primary-container);
+}
+main button[class*="bg-primary-container"] {
+  background-image: linear-gradient(135deg, #c0161c, #7f1d1d);
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.35);
+}
+main input:focus,
+main select:focus,
+main textarea:focus {
+  outline: 2px solid var(--color-primary-container);
+  outline-offset: 1px;
+}

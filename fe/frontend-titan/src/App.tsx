@@ -53,7 +53,7 @@ function RedirectHome() {
 
 function AuthenticatedShell() {
   return (
-    <div className="flex min-h-screen bg-surface-container-low font-body-md text-body-md text-on-surface">
+    <div className="flex min-h-screen bg-gradient-to-br from-surface-container-low via-surface to-secondary-container/40 font-body-md text-body-md text-on-surface">
       <Sidebar />
       <main className="flex-1 overflow-y-auto p-gap-lg md:p-gap-xl">
         <Header />

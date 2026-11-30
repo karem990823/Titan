@@ -295,7 +295,7 @@ function LoginPage() {
                 </div>
 
                 {error && (
-                  <p
+                  <p role="alert"
                     style={{
                       color: COLORS.errorText,
                       background: COLORS.errorBg,

@@ -125,7 +125,7 @@ function CrearPassword() {
               </div>
 
               {error && (
-                <p className="p-gap-sm rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm mb-gap-sm">
+                <p role="alert" className="p-gap-sm rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm mb-gap-sm">
                   {error}
                 </p>
               )}

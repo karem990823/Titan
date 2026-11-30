@@ -93,7 +93,7 @@ function Sidebar() {
   }, [pathname]);
 
   return (
-    <aside className="w-64 min-h-screen shrink-0 bg-on-secondary-fixed flex flex-col">
+    <aside className="w-64 min-h-screen shrink-0 bg-gradient-to-b from-on-secondary-fixed via-on-secondary-fixed-variant to-on-secondary-fixed flex flex-col shadow-xl">
       <div className="p-gap-lg flex flex-col items-center gap-gap-2xs border-b border-surface-bright/10">
         <img src={logo} alt="TITAN-ES" className="w-full max-w-[160px] object-contain" />
         <p className="font-label-sm text-label-sm text-secondary-fixed text-center leading-relaxed">

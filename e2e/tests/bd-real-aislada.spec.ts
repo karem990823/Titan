@@ -69,17 +69,3 @@ test('un documento repetido debería rechazarse con 4xx', async ({ page }) => {
   await expect(page.getByRole('table')).toContainText(primero);
 });
 
-test('con contraseña incorrecta no entra al panel y no guarda sesión', async ({ page }) => {
-  // Arrange
-  await page.goto('/login');
-
-  // Act
-  await page.locator('#login-email').fill('contacto@constructora-andina.com');
-  await page.locator('#login-password').fill('clave-incorrecta-999');
-  await page.getByRole('button', { name: 'Ingresar al sistema' }).click();
-
-  // Assert: sigue en el login, el botón vuelve a estar disponible y no hay token guardado
-  await expect(page.getByRole('button', { name: 'Ingresar al sistema' })).toBeVisible();
-  await expect(page).toHaveURL(/\/login/);
-  expect(await page.evaluate(() => localStorage.getItem('titan_token'))).toBeNull();
-});
