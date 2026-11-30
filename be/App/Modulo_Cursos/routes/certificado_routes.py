@@ -8,6 +8,7 @@ from App.Modulo_Cursos.controllers.certificado_controller import (
     descargar_publico,
     listar_certificados,
     listar_mis_trabajadores,
+    verificar_por_codigo,
 )
 from App.Modulo_Cursos.deps import require_empresa, require_empresa_instructor_or_admin, require_instructor_or_admin
 from App.Modulo_Cursos.models.usuario_model import Usuario
@@ -35,6 +36,14 @@ def buscar(
     db: Session = Depends(get_db),
 ):
     return buscar_publico(db, id_tipo, numero_identificacion)
+
+
+@router.get("/publico/verificar/{codigo}")
+def verificar(
+    codigo: str,
+    db: Session = Depends(get_db),
+):
+    return verificar_por_codigo(db, codigo)
 
 
 @router.get("/publico/{id_certificado}/descargar")

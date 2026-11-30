@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_CURSOS, API_EVALUACIONES, inputStyle } from "../../constants/color";
 import type { ApiResponse, Curso, EvaluacionResumen, ToastType } from "../../types";
 
@@ -16,12 +19,15 @@ function Evaluaciones({ onToast }: EvaluacionesProps) {
   const [nombre, setNombre] = useState("");
   const [idCurso, setIdCurso] = useState("");
   const [loading, setLoading] = useState(false);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(evaluaciones);
 
   const cargar = () => {
     apiFetch<ApiResponse<EvaluacionResumen[]>>(`${API_EVALUACIONES}/`)
       .then((res) => setEvaluaciones(res.data))
       .catch(() => onToast("No se pudieron cargar las evaluaciones.", "error"));
   };
+
+  useAutoRefresh(cargar);
 
   useEffect(() => {
     cargar();
@@ -87,7 +93,7 @@ function Evaluaciones({ onToast }: EvaluacionesProps) {
           {evaluaciones.length === 0 && (
             <p className="font-body-sm text-body-sm text-on-surface-variant">Aún no hay evaluaciones creadas.</p>
           )}
-          {evaluaciones.map((ev) => (
+          {paginaActual.map((ev) => (
             <Link
               key={ev.id_evaluacion}
               to={`/academico/evaluaciones/${ev.id_evaluacion}`}
@@ -100,6 +106,7 @@ function Evaluaciones({ onToast }: EvaluacionesProps) {
               <span className="font-body-sm text-body-sm text-on-surface-variant">{ev.total_preguntas} preguntas</span>
             </Link>
           ))}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       </div>
     </div>

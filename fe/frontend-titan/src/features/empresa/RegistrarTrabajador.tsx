@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_TIPOS_IDENTIFICACION, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, TipoDocumento, ToastType, Trabajador } from "../../types";
 
@@ -32,12 +35,15 @@ function RegistrarTrabajador({ onToast }: RegistrarTrabajadorProps) {
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [form, setForm] = useState<FormState>(FORM_VACIO);
   const [loading, setLoading] = useState(false);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(trabajadores);
 
   const cargarTrabajadores = () => {
     apiFetch<ApiResponse<Trabajador[]>>(`${API_USUARIOS}/trabajadores`)
       .then((res) => setTrabajadores(res.data))
       .catch(() => onToast("No se pudieron cargar los trabajadores.", "error"));
   };
+
+  useAutoRefresh(cargarTrabajadores);
 
   useEffect(() => {
     apiFetch<TipoDocumento[]>(`${API_TIPOS_IDENTIFICACION}/`).then(setTiposDoc).catch(() => setTiposDoc([]));
@@ -143,7 +149,7 @@ function RegistrarTrabajador({ onToast }: RegistrarTrabajadorProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {trabajadores.map((t) => (
+                  {paginaActual.map((t) => (
                     <tr key={t.id_usuario} className="border-t border-outline-variant/20">
                       <td className="px-gap-sm py-gap-xs font-semibold text-on-surface normal-case">{t.nombre} {t.apellido}</td>
                       <td className="px-gap-sm py-gap-xs">{t.tipo_documento} {t.numero_identificacion}</td>
@@ -153,6 +159,7 @@ function RegistrarTrabajador({ onToast }: RegistrarTrabajadorProps) {
                   ))}
                 </tbody>
               </table>
+              <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
             </div>
           )}
         </div>

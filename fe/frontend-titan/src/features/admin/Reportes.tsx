@@ -3,6 +3,9 @@ import { apiFetch, apiFetchBlob, descargarBlob } from "../../api/client";
 import ConfirmModal from "../../components/UI/ConfirmModal";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_REPORTES, inputStyle } from "../../constants/color";
 import type { ApiResponse, Reporte, ResultadoCierreMes, ToastType } from "../../types";
 
@@ -27,12 +30,15 @@ function Reportes({ onToast }: ReportesProps) {
   const [confirmandoCierre, setConfirmandoCierre] = useState(false);
   const [ejecutandoCierre, setEjecutandoCierre] = useState(false);
   const [resultadoCierre, setResultadoCierre] = useState<ResultadoCierreMes | null>(null);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(reportes);
 
   const cargarReportes = () => {
     apiFetch<ApiResponse<Reporte[]>>(`${API_REPORTES}/?tipo=diario`)
       .then((res) => setReportes(res.data))
       .catch(() => onToast("No se pudieron cargar los reportes.", "error"));
   };
+
+  useAutoRefresh(cargarReportes);
 
   useEffect(() => {
     cargarReportes();
@@ -158,7 +164,7 @@ function Reportes({ onToast }: ReportesProps) {
           {reportes.length === 0 ? (
             <p className="font-body-sm text-body-sm text-on-surface-variant p-gap-lg m-0">Aún no se ha generado ningún reporte.</p>
           ) : (
-            reportes.map((r) => (
+            paginaActual.map((r) => (
               <div
                 key={r.id_reporte}
                 onClick={() => setReporteAbierto(r)}
@@ -182,6 +188,7 @@ function Reportes({ onToast }: ReportesProps) {
               </div>
             ))
           )}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       </div>
 

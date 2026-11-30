@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     SMTP_FROM_NAME: str = "TITAN-ES"
     FRONTEND_URL: str = "http://localhost:5173"
 
+    IOT_API_KEY: str = "changeme_iot_key"
+
     @field_validator("JWT_SECRET_KEY")
     @classmethod
     def validar_jwt_secret(cls, valor: str) -> str:

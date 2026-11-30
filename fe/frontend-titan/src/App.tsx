@@ -13,6 +13,7 @@ import RequireRole from "./components/Layout/RequireRole";
 // Público y autenticación
 import LandingPage from "./features/publico/LandingPage";
 import ConsultaCertificado from "./features/publico/ConsultaCertificado";
+import VerificarCertificado from "./features/publico/VerificarCertificado";
 import LoginPage from "./features/auth/LoginPage";
 import OlvidePassword from "./features/auth/OlvidePassword";
 import CrearPassword from "./features/auth/CrearPassword";
@@ -34,6 +35,7 @@ import RegistrarTrabajador from "./features/empresa/RegistrarTrabajador";
 import DocumentosTrabajador from "./features/empresa/DocumentosTrabajador";
 import InscribirTrabajador from "./features/empresa/InscribirTrabajador";
 import MisCertificados from "./features/empresa/MisCertificados";
+import CompanyAlerts from "./features/empresa/CompanyAlerts";
 
 // Administrador
 import UsuariosAdmin from "./features/admin/UsuariosAdmin";
@@ -51,7 +53,7 @@ function RedirectHome() {
 
 function AuthenticatedShell() {
   return (
-    <div className="flex min-h-screen bg-surface-container-low font-body-md text-body-md text-on-surface">
+    <div className="flex min-h-screen bg-gradient-to-br from-surface-container-low via-surface to-secondary-container/40 font-body-md text-body-md text-on-surface">
       <Sidebar />
       <main className="flex-1 overflow-y-auto p-gap-lg md:p-gap-xl">
         <Header />
@@ -71,6 +73,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/certificados" element={<ConsultaCertificado />} />
+        <Route path="/certificados/verificar/:codigo" element={<VerificarCertificado />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/olvide-password" element={<OlvidePassword />} />
         <Route path="/crear-password" element={<CrearPassword />} />
@@ -187,6 +190,14 @@ function App() {
             element={
               <RequireRole roles={["Empresa"]}>
                 <MisCertificados onToast={showToast} />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/empresa/alertas"
+            element={
+              <RequireRole roles={["Empresa"]}>
+                <CompanyAlerts onToast={showToast} />
               </RequireRole>
             }
           />

@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from App.Modulo_Cursos.config.database import get_db
 from App.Modulo_Cursos.controllers.usuario_controller import (
     actualizar_usuario,
+    buscar_usuarios_por_nombre,
     crear_trabajador_admin,
     crear_trabajador_propio,
     crear_usuario,
@@ -34,6 +35,15 @@ def get_instructores(
     current_user: Usuario = Depends(get_current_user),
 ):
     return listar_instructores(db)
+
+
+@router.get("/buscar")
+def buscar(
+    q: str = Query(..., min_length=1),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    return buscar_usuarios_por_nombre(db, q)
 
 
 # --- Gestión de cuentas (Administrador) ---

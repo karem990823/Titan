@@ -1,0 +1,25 @@
+# Cobertura del backend — Bootcamp Testing ADSO, semana 1.
+# Se mide la LÓGICA DE NEGOCIO: controllers/, utils/, deps.py, exceptions.py y
+# middleware/. Lo que queda fuera, y por qué:
+[run]
+source = App
+omit =
+    # Configuración y conexión a MySQL (adaptador de BD): no tiene reglas de negocio.
+    App/Modulo_Cursos/config/*
+    # Modelos SQLAlchemy y esquemas Pydantic: son declaraciones que se ejecutan
+    # completas al importarse; contarlas infla el porcentaje sin probar nada.
+    App/Modulo_Cursos/models/*
+    App/Modulo_Cursos/schemas/*
+    # Rutas FastAPI (adaptador HTTP): solo delegan en los controllers. Se prueban
+    # en la semana 4 (pruebas de API).
+    App/Modulo_Cursos/routes/*
+
+[report]
+show_missing = true
+skip_covered = false
+# Cobertura real medida el día de la entrega (2026-11-30): 70.60%,
+# redondeada hacia abajo. No llega al 80% del plan del bootcamp (ver
+# docs/PRUEBAS/plan-de-pruebas.md para el detalle honesto de la brecha) pero
+# sube el umbral a lo que de verdad se alcanzó, sin inflarlo. Desde hoy no
+# puede bajar de este número.
+fail_under = 70

@@ -1,4 +1,5 @@
 from fastapi import HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from App.Modulo_Cursos.models.rol_model import Rol
@@ -7,6 +8,7 @@ from App.Modulo_Cursos.utils.email import enviar_correo_crear_password
 from App.Modulo_Cursos.utils.password_reset import generar_enlace_password
 from App.Modulo_Cursos.utils.response import api_response
 from App.Modulo_Cursos.utils.security import hash_password
+from App.Modulo_Cursos.models.tipo_identificacion_model import TipoIdentificacion
 
 
 def _serializar(usuario: Usuario) -> dict:
@@ -80,11 +82,27 @@ def _validar_rol_existe(db: Session, id_rol: int):
         )
 
 
+def _validar_tipo_existe(db: Session, id_tipo: int):
+    if not db.query(TipoIdentificacion).filter(TipoIdentificacion.id_tipo == id_tipo).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=api_response(
+                success=False,
+                message="No se pudo guardar el usuario",
+                error="El tipo de documento indicado no existe"
+            )
+        )
+
+
 # --- Gestión de cuentas (Administrador) ---
 
 def crear_usuario(db: Session, data) -> dict:
     _validar_correo_disponible(db, data.correo)
     _validar_rol_existe(db, data.id_rol)
+    if data.id_empresa is not None:
+        _validar_empresa_existe(db, data.id_empresa)
+    if data.id_tipo is not None:
+        _validar_tipo_existe(db, data.id_tipo)
 
     # Sin password_hash todavía: el administrador nunca define la contraseña
     # de otra persona. Se le envía un enlace de un solo uso para que la cree
@@ -142,6 +160,10 @@ def actualizar_usuario(db: Session, id_usuario: int, data) -> dict:
         _validar_correo_disponible(db, cambios["correo"], id_usuario_actual=id_usuario)
     if "id_rol" in cambios:
         _validar_rol_existe(db, cambios["id_rol"])
+    if cambios.get("id_empresa") is not None:
+        _validar_empresa_existe(db, cambios["id_empresa"])
+    if cambios.get("id_tipo") is not None:
+        _validar_tipo_existe(db, cambios["id_tipo"])
 
     for campo, valor in cambios.items():
         setattr(usuario, campo, valor)
@@ -192,7 +214,20 @@ def _validar_empresa_existe(db: Session, id_empresa: int) -> Usuario:
     return empresa
 
 
+def _validar_documento_disponible(db: Session, numero_identificacion: int):
+    if db.query(Usuario).filter(Usuario.numero_identificacion == numero_identificacion).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=api_response(
+                success=False,
+                message="No se pudo registrar el trabajador",
+                error="Ya existe un trabajador registrado con ese documento"
+            )
+        )
+
+
 def _crear_trabajador(db: Session, data, id_empresa: int) -> dict:
+    _validar_documento_disponible(db, data.numero_identificacion)
     rol_participante = db.query(Rol).filter(Rol.nombre_rol == "Participante").first()
 
     nuevo = Usuario(
@@ -291,3 +326,41 @@ def listar_instructores(db: Session) -> list[dict]:
         "tipo_documento": i.tipo_documento.nombre if i.tipo_documento else "",
         "numero_identificacion": i.numero_identificacion
     } for i in instructores]
+
+
+LIMITE_SUGERENCIAS_BUSQUEDA = 10
+
+
+def buscar_usuarios_por_nombre(db: Session, q: str) -> list[dict]:
+    texto = q.strip()
+    if len(texto) < 2:
+        return []
+
+    patron = f"%{texto}%"
+    usuarios = db.query(Usuario).options(
+        joinedload(Usuario.tipo_documento)
+    ).filter(
+        Usuario.estado_activo == True,
+        or_(Usuario.nombre.ilike(patron), Usuario.apellido.ilike(patron)),
+    ).order_by(Usuario.nombre).limit(LIMITE_SUGERENCIAS_BUSQUEDA).all()
+
+    return [{
+        "id_usuario": u.id_usuario,
+        "nombre": f"{u.nombre} {u.apellido or ''}".strip(),
+        "tipo_documento": u.tipo_documento.nombre if u.tipo_documento else None,
+        "numero_identificacion": u.numero_identificacion,
+    } for u in usuarios]
+
+
+def _validar_tipo_documento_existe(db: Session, id_tipo: int | None):
+    if id_tipo is None:
+        return
+    if not db.query(TipoIdentificacion).filter(TipoIdentificacion.id_tipo == id_tipo).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=api_response(
+                success=False,
+                message="No se pudo guardar el usuario",
+                error="El tipo de documento indicado no existe"
+            )
+        )

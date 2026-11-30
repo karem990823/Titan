@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_RESULTADOS } from "../../constants/color";
 import type { ApiResponse, ResultadoItem, ToastType } from "../../types";
 
@@ -11,12 +14,19 @@ interface ResultadosProps {
 function Resultados({ onToast }: ResultadosProps) {
   const [resultados, setResultados] = useState<ResultadoItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(resultados);
 
-  useEffect(() => {
+  const cargarResultados = () => {
     apiFetch<ApiResponse<ResultadoItem[]>>(`${API_RESULTADOS}/`)
       .then((res) => setResultados(res.data))
       .catch(() => onToast("No se pudieron cargar los resultados.", "error"))
       .finally(() => setLoading(false));
+  };
+
+  useAutoRefresh(cargarResultados);
+
+  useEffect(() => {
+    cargarResultados();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -42,7 +52,7 @@ function Resultados({ onToast }: ResultadosProps) {
               </tr>
             </thead>
             <tbody>
-              {resultados.map((r) => (
+              {paginaActual.map((r) => (
                 <tr key={r.id_resultado} className="border-t border-outline-variant/20">
                   <td className="px-gap-sm py-gap-xs">#{r.id_usuario}</td>
                   <td className="px-gap-sm py-gap-xs">#{r.id_evaluacion}</td>
@@ -52,6 +62,7 @@ function Resultados({ onToast }: ResultadosProps) {
               ))}
             </tbody>
           </table>
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       )}
     </div>

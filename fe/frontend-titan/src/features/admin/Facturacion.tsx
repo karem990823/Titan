@@ -3,6 +3,9 @@ import { apiFetch } from "../../api/client";
 import ConfirmModal from "../../components/UI/ConfirmModal";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_FACTURAS, API_METODOS_PAGO, API_PAGOS, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, EstadoFactura, FacturaResumen, MetodoPago, Pago, ToastType, UsuarioAdmin } from "../../types";
 
@@ -56,6 +59,9 @@ function Facturacion({ onToast }: FacturacionProps) {
   const [idMetodo, setIdMetodo] = useState("");
   const [guardandoPago, setGuardandoPago] = useState(false);
 
+  const paginacionFacturas = usePaginacion(facturas);
+  const paginacionPagos = usePaginacion(pagos);
+
   const cargarFacturas = () => {
     apiFetch<ApiResponse<FacturaResumen[]>>(`${API_FACTURAS}/`)
       .then((res) => setFacturas(res.data))
@@ -73,6 +79,11 @@ function Facturacion({ onToast }: FacturacionProps) {
       .then((res) => setMetodosPago(res.data))
       .catch(() => onToast("No se pudieron cargar los métodos de pago.", "error"));
   };
+
+  useAutoRefresh(() => {
+    cargarFacturas();
+    cargarPagos();
+  });
 
   useEffect(() => {
     cargarFacturas();
@@ -399,7 +410,7 @@ function Facturacion({ onToast }: FacturacionProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {facturas.map((f) => (
+                    {paginacionFacturas.paginaActual.map((f) => (
                       <tr key={f.id_factura} className="border-t border-outline-variant/20">
                         <td className="px-gap-sm py-gap-xs">{f.numero_factura_externa || `#${f.id_factura}`}</td>
                         <td className="px-gap-sm py-gap-xs">{f.empresa}</td>
@@ -415,6 +426,7 @@ function Facturacion({ onToast }: FacturacionProps) {
                     ))}
                   </tbody>
                 </table>
+                <Pagination pagina={paginacionFacturas.pagina} totalPaginas={paginacionFacturas.totalPaginas} onChange={paginacionFacturas.setPagina} />
               </div>
             )}
           </div>
@@ -440,7 +452,7 @@ function Facturacion({ onToast }: FacturacionProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {pagos.map((p) => (
+                    {paginacionPagos.paginaActual.map((p) => (
                       <tr key={p.id_pago} className="border-t border-outline-variant/20">
                         <td className="px-gap-sm py-gap-xs">{etiquetaFactura(p.id_factura)}</td>
                         <td className="px-gap-sm py-gap-xs">{p.fecha}</td>
@@ -458,6 +470,7 @@ function Facturacion({ onToast }: FacturacionProps) {
                     ))}
                   </tbody>
                 </table>
+                <Pagination pagina={paginacionPagos.pagina} totalPaginas={paginacionPagos.totalPaginas} onChange={paginacionPagos.setPagina} />
               </div>
             )}
           </div>

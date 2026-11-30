@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { apiFetch, apiFetchBlob, descargarBlob } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_CERTIFICADOS } from "../../constants/color";
 import type { ApiResponse, Certificado, ToastType } from "../../types";
 
@@ -12,12 +15,19 @@ function MisCertificados({ onToast }: MisCertificadosProps) {
   const [certificados, setCertificados] = useState<Certificado[]>([]);
   const [loading, setLoading] = useState(true);
   const [descargandoId, setDescargandoId] = useState<number | null>(null);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(certificados);
 
-  useEffect(() => {
+  const cargarCertificados = () => {
     apiFetch<ApiResponse<Certificado[]>>(`${API_CERTIFICADOS}/mis-trabajadores`)
       .then((res) => setCertificados(res.data))
       .catch(() => onToast("No se pudieron cargar los certificados.", "error"))
       .finally(() => setLoading(false));
+  };
+
+  useAutoRefresh(cargarCertificados);
+
+  useEffect(() => {
+    cargarCertificados();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -49,7 +59,7 @@ function MisCertificados({ onToast }: MisCertificadosProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-gap-xs">
-          {certificados.map((cert) => (
+          {paginaActual.map((cert) => (
             <div key={cert.id_certificado} className="bg-surface-container-lowest rounded-xl px-gap-md py-gap-sm flex items-center gap-gap-lg flex-wrap">
               <div className="flex-1 min-w-[180px]">
                 <p className="font-headline-sm text-headline-sm text-on-surface m-0 normal-case">{cert.curso_nombre}</p>
@@ -69,6 +79,7 @@ function MisCertificados({ onToast }: MisCertificadosProps) {
               </button>
             </div>
           ))}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       )}
     </div>

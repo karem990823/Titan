@@ -3,6 +3,9 @@ import { apiFetch } from "../../api/client";
 import ConfirmModal from "../../components/UI/ConfirmModal";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_ROLES, API_TIPOS_IDENTIFICACION, API_USUARIOS, inputStyle } from "../../constants/color";
 import type { ApiResponse, Rol, TipoDocumento, ToastType, UsuarioAdmin as UsuarioAdminType } from "../../types";
 
@@ -49,12 +52,15 @@ function UsuariosAdmin({ onToast }: UsuariosAdminProps) {
   const [usuarioADesactivar, setUsuarioADesactivar] = useState<UsuarioAdminType | null>(null);
 
   const empresas = usuarios.filter((u) => u.tipo_registro === "empresa");
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(usuarios);
 
   const cargarUsuarios = () => {
     apiFetch<ApiResponse<UsuarioAdminType[]>>(`${API_USUARIOS}/`)
       .then((res) => setUsuarios(res.data))
       .catch(() => onToast("No se pudieron cargar los usuarios.", "error"));
   };
+
+  useAutoRefresh(cargarUsuarios);
 
   useEffect(() => {
     cargarUsuarios();
@@ -236,7 +242,7 @@ function UsuariosAdmin({ onToast }: UsuariosAdminProps) {
                 </tr>
               </thead>
               <tbody>
-                {usuarios.map((u) => (
+                {paginaActual.map((u) => (
                   <tr key={u.id_usuario} className="border-t border-outline-variant/20">
                     <td className="px-gap-sm py-gap-xs">
                       <div className="font-semibold text-on-surface">{u.nombre} {u.apellido || ""}</div>
@@ -259,6 +265,7 @@ function UsuariosAdmin({ onToast }: UsuariosAdminProps) {
                 ))}
               </tbody>
             </table>
+            <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
           </div>
         </div>
       </div>

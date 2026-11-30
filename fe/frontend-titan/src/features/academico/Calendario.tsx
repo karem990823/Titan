@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../api/client";
 import PageHeader from "../../components/UI/PageHeader";
+import Pagination from "../../components/UI/Pagination";
+import { usePaginacion } from "../../hooks/usePaginacion";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { API_PROGRAMACIONES } from "../../constants/color";
 import type { ApiResponse, CursoCalendario, InscritoPrograma, ToastType } from "../../types";
 
@@ -11,12 +14,13 @@ interface CalendarioProps {
 function Calendario({ onToast }: CalendarioProps) {
   const [cursos, setCursos] = useState<CursoCalendario[]>([]);
   const [loading, setLoading] = useState(true);
+  const { paginaActual, pagina, setPagina, totalPaginas } = usePaginacion(cursos);
 
   const [expandidoId, setExpandidoId] = useState<number | null>(null);
   const [inscritosPorPrograma, setInscritosPorPrograma] = useState<Record<number, InscritoPrograma[]>>({});
   const [cargandoInscritos, setCargandoInscritos] = useState<number | null>(null);
 
-  useEffect(() => {
+  const cargarCursos = () => {
     apiFetch<ApiResponse<CursoCalendario[]>>(`${API_PROGRAMACIONES}/calendario`)
       .then((response) => {
         if (response.success) {
@@ -29,7 +33,14 @@ function Calendario({ onToast }: CalendarioProps) {
         onToast(err instanceof Error ? err.message : "No se pudo conectar con el servidor.", "error");
       })
       .finally(() => setLoading(false));
-  }, [onToast]);
+  };
+
+  useAutoRefresh(cargarCursos);
+
+  useEffect(() => {
+    cargarCursos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const alternarExpandido = (idProgramacion: number) => {
     if (expandidoId === idProgramacion) {
@@ -63,7 +74,7 @@ function Calendario({ onToast }: CalendarioProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-gap-xs">
-          {cursos.map((c) => {
+          {paginaActual.map((c) => {
             const expandido = expandidoId === c.id_programacion;
             const inscritos = inscritosPorPrograma[c.id_programacion];
 
@@ -130,6 +141,7 @@ function Calendario({ onToast }: CalendarioProps) {
               </div>
             );
           })}
+          <Pagination pagina={pagina} totalPaginas={totalPaginas} onChange={setPagina} />
         </div>
       )}
     </div>

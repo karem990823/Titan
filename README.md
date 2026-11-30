@@ -8,7 +8,7 @@ El sistema tiene una única página pública y tres roles con credenciales:
 
 | Quién | Acceso | Qué puede hacer |
 |---|---|---|
-| Participante / trabajador | Sin login, página pública (`/`) | Buscar por tipo + número de documento y descargar su certificado en PDF |
+| Participante / trabajador | Sin login, página pública (`/`) | Buscar por tipo + número de documento y descargar su certificado en PDF, con código QR de verificación pública |
 | Empresa (incluye independientes) | Login | Registrar sus trabajadores, subir sus documentos, inscribirlos en cursos, descargar sus certificados |
 | Instructor | Login | Programar cursos, calificar evaluaciones, ver resultados |
 | Administrador | Login | Todo lo anterior + gestión de cuentas, facturación e inventario |
@@ -115,13 +115,36 @@ Cada `.env.example` del repo tiene su propio propósito — no son intercambiabl
 
 ## Pruebas
 
+El proyecto tiene cuatro suites de pruebas. Las cuatro corren en cada Pull Request (`.github/workflows/tests.yml`: jobs `backend`, `frontend`, `integration` y `e2e`).
+
+| Suite | Dónde | Cómo correrla |
+|---|---|---|
+| Backend (unitarias y de API, con SQLite temporal) | `be/tests/` | `cd be && pytest -v` (o `docker compose exec be pytest -v` con el stack levantado) |
+| Integración (MySQL real y desechable) | `be/tests/integracion/` | Ver abajo. Sin `TEST_DATABASE_URL` estas pruebas se saltan |
+| Frontend (Vitest + Testing Library) | `fe/frontend-titan/` | `cd fe/frontend-titan && pnpm test` |
+| E2E (Playwright, navegador real) | `e2e/` | Ver [`e2e/README.md`](./e2e/README.md): `cd e2e && pnpm test` |
+
+Las pruebas de backend nunca tocan la base de desarrollo, y `pytest` mide cobertura y falla si baja del 30 % (`be/pytest.ini`).
+
+**Pruebas de integración (MySQL real):**
+
 ```bash
-docker compose exec be pytest -v          # con el stack ya levantado
-# o, fuera de Docker, con el venv del backend activo:
-cd be && pytest -v
+docker compose --profile integracion up -d db-test      # BD desechable en el puerto 3307
+cd be
+export TEST_DATABASE_URL=mysql+pymysql://titan_test:titan_test@127.0.0.1:3307/titan_test   # Windows PowerShell: $env:TEST_DATABASE_URL="..."
+pytest -v
 ```
 
-Cubren las 5 validaciones de negocio de `inscribir_participante` (cupos, inscripción duplicada, aptitud médica, requisito de reentrenamiento, trabajador ajeno a la empresa) y una prueba de concurrencia (5 inscripciones simultáneas sobre el último cupo, verificando que no hay sobreventa).
+**Última medición documentada** (ver [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md)): 235 pruebas de backend (216 unitarias y de API + 19 de integración, incluida la verificación pública de certificados por código QR), 108 de frontend y 18 E2E. El total exacto de cada corrida lo imprime el propio comando.
+
+Documentos de pruebas:
+- [`docs/PRUEBAS/plan-de-pruebas.md`](./docs/PRUEBAS/plan-de-pruebas.md): alcance, niveles, ambientes y criterios de entrada y salida.
+- [`docs/PRUEBAS/registro-de-defectos.md`](./docs/PRUEBAS/registro-de-defectos.md): defectos encontrados, con severidad y estado.
+- [`docs/EVIDENCIAS/punto-9-pruebas.md`](./docs/EVIDENCIAS/punto-9-pruebas.md): reporte de ejecución con capturas.
+
+## API
+
+El backend expone **123 endpoints**: 121 en 30 módulos de rutas (incluido `POST /api/iot/eventos`) más `GET /` y `GET /health`, que verifica la conexión a la base de datos. Swagger interactivo en http://localhost:8000/docs y referencia resumida en [`docs/API.md`](./docs/API.md).
 
 ## Auditoría de dependencias
 
@@ -132,7 +155,7 @@ cd fe/frontend-titan && pnpm audit --audit-level moderate
 cd be && uvx pip-audit -r requirements.txt
 ```
 
-El CI (`.github/workflows/docker-ci.yml`) corre ambos comandos en cada PR hacia `develop`/`main` (ignorando explícitamente `PYSEC-2026-1325` de `ecdsa`, transitivo vía `python-jose` — sin fix publicado en ningún lado a la fecha; cualquier vulnerabilidad nueva sigue rompiendo el build).
+El CI (`.github/workflows/docker-ci.yml`) corre ambos comandos en cada PR hacia `develop`/`main`; cualquier vulnerabilidad nueva rompe el build.
 
 ## Documentación
 
@@ -142,11 +165,20 @@ Toda la documentación funcional vive en [`docs/`](./docs), en Markdown:
 - [`docs/HISTORIAS DE USUARIO/`](./docs/HISTORIAS%20DE%20USUARIO) — historias de usuario (HU)
 - [`docs/CASOS DE USO/`](./docs/CASOS%20DE%20USO) — casos de uso (CU) detallados
 - [`docs/RESTRICCIONES/`](./docs/RESTRICCIONES) — restricciones del proyecto
+- [`docs/UML/`](./docs/UML) — diagramas de clases y de secuencia
 - [`docs/ARQUITECTURA/arquitectura.md`](./docs/ARQUITECTURA/arquitectura.md) — arquitectura, stack tecnológico y convenciones de código
+- [`docs/ARQUITECTURA/diagrama_arquitectura.md`](./docs/ARQUITECTURA/diagrama_arquitectura.md) — diagramas de arquitectura, despliegue y flujo de petición
+- [`docs/SCRUM/`](./docs/SCRUM) — backlog, sprints, estimación, Planning Poker, asignación de tareas y feedback del equipo
+- [`docs/API.md`](./docs/API.md) — referencia de la API
+- [`docs/PRUEBAS/`](./docs/PRUEBAS) — plan de pruebas y registro de defectos
+- [`docs/EVIDENCIAS/`](./docs/EVIDENCIAS) — reporte de ejecución de pruebas y capturas
+- [`docs/IOT/simulacion-iot.md`](./docs/IOT/simulacion-iot.md) — simulación del sensor de arnés (bonificación IoT)
+- [`docs/REFLEXION/`](./docs/REFLEXION) — reflexión comparativa de backends y deuda técnica
+- [`docs/CONCLUSION_DOCUMENTACION.md`](./docs/CONCLUSION_DOCUMENTACION.md) — conclusión de la documentación general
 
 ## Stack
 
-- **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, JWT (`python-jose`), `passlib`/bcrypt, `fpdf2`
+- **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, JWT (`PyJWT`), `passlib`/bcrypt, `fpdf2`, `qrcode`
 - **Frontend:** TypeScript, React 19, Vite, React Router, pnpm
 - **Base de datos:** MySQL 8
 - **Infraestructura:** Docker + Docker Compose

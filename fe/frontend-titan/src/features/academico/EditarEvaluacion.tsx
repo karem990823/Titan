@@ -4,14 +4,14 @@ import { apiFetch } from "../../api/client";
 import ConfirmModal from "../../components/UI/ConfirmModal";
 import Field from "../../components/UI/Field";
 import PageHeader from "../../components/UI/PageHeader";
+import Autocomplete, { type Sugerencia } from "../../components/UI/Autocomplete";
 import {
   API_EVALUACIONES,
-  API_INSCRIPCIONES,
   API_PREGUNTAS,
-  API_TIPOS_IDENTIFICACION,
+  API_USUARIOS,
   inputStyle,
 } from "../../constants/color";
-import type { ApiResponse, EvaluacionDetalle, Participante, ResultadoPresentacion, TipoDocumento, ToastType } from "../../types";
+import type { ApiResponse, EvaluacionDetalle, Participante, ResultadoPresentacion, ToastType } from "../../types";
 
 interface EditarEvaluacionProps {
   onToast: (message: string, type: ToastType) => void;
@@ -23,7 +23,6 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
   const { idEvaluacion } = useParams<{ idEvaluacion: string }>();
 
   const [evaluacion, setEvaluacion] = useState<EvaluacionDetalle | null>(null);
-  const [tiposDoc, setTiposDoc] = useState<TipoDocumento[]>([]);
 
   // Formulario: nueva pregunta
   const [pregunta, setPregunta] = useState("");
@@ -32,10 +31,9 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
   const [guardandoPregunta, setGuardandoPregunta] = useState(false);
 
   // Formulario: presentar evaluación
-  const [idTipo, setIdTipo] = useState("");
-  const [numero, setNumero] = useState("");
+  const [textoBusqueda, setTextoBusqueda] = useState("");
+  const [ultimosResultados, setUltimosResultados] = useState<Participante[]>([]);
   const [participante, setParticipante] = useState<Participante | null>(null);
-  const [buscando, setBuscando] = useState(false);
   const [seleccion, setSeleccion] = useState<Record<number, number>>({});
   const [presentando, setPresentando] = useState(false);
   const [preguntaAEliminar, setPreguntaAEliminar] = useState<number | null>(null);
@@ -49,7 +47,6 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
 
   useEffect(() => {
     cargarEvaluacion();
-    apiFetch<TipoDocumento[]>(`${API_TIPOS_IDENTIFICACION}/`).then(setTiposDoc).catch(() => setTiposDoc([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idEvaluacion]);
 
@@ -97,22 +94,22 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
     }
   };
 
-  const buscarParticipante = async () => {
-    if (!idTipo || !numero) {
-      onToast("Selecciona el tipo y número de documento.", "error");
-      return;
-    }
-    setBuscando(true);
-    setParticipante(null);
-    try {
-      const res = await apiFetch<Participante>(`${API_INSCRIPCIONES}/participantes/buscar?id_tipo=${idTipo}&numero=${numero}`);
-      setParticipante(res);
-      setSeleccion({});
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : "Participante no encontrado", "error");
-    } finally {
-      setBuscando(false);
-    }
+  const buscarSugerencias = async (texto: string): Promise<Sugerencia[]> => {
+    const resultados = await apiFetch<Participante[]>(`${API_USUARIOS}/buscar?q=${encodeURIComponent(texto)}`);
+    setUltimosResultados(resultados);
+    return resultados.map((p) => ({
+      id: p.id_usuario,
+      etiqueta: p.nombre,
+      subetiqueta: `${p.tipo_documento} ${p.numero_identificacion}`,
+    }));
+  };
+
+  const seleccionarParticipante = (s: Sugerencia) => {
+    const encontrado = ultimosResultados.find((p) => p.id_usuario === s.id);
+    if (!encontrado) return;
+    setParticipante(encontrado);
+    setTextoBusqueda(encontrado.nombre);
+    setSeleccion({});
   };
 
   const presentar = async () => {
@@ -139,7 +136,7 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
       );
       setParticipante(null);
       setSeleccion({});
-      setNumero("");
+      setTextoBusqueda("");
     } catch (err) {
       onToast(err instanceof Error ? err.message : "Error inesperado", "error");
     } finally {
@@ -152,7 +149,6 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
   }
 
   const botonAgregarDeshabilitado = guardandoPregunta || !pregunta.trim();
-  const botonBuscarDeshabilitado = buscando || !idTipo || !numero;
   const botonPresentarDeshabilitado = presentando || Object.keys(seleccion).length !== evaluacion.preguntas.length;
 
   return (
@@ -221,28 +217,15 @@ function EditarEvaluacion({ onToast }: EditarEvaluacionProps) {
         <div className="bg-surface-container-lowest rounded-xl p-gap-lg flex-1 min-w-[320px]">
           <p className="font-headline-sm text-headline-sm text-on-surface mb-gap-sm">Registrar presentación</p>
 
-          <div className="grid grid-cols-2 gap-x-gap-sm">
-            <Field label="Tipo documento">
-              <select value={idTipo} onChange={(e) => setIdTipo(e.target.value)} style={{ ...inputStyle, appearance: "none" }}>
-                <option value="">Seleccionar...</option>
-                {tiposDoc.map((t) => (
-                  <option key={t.id_tipo} value={t.id_tipo}>{t.nombre}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Número">
-              <input value={numero} onChange={(e) => setNumero(e.target.value)} style={inputStyle} />
-            </Field>
-          </div>
-          <button
-            onClick={buscarParticipante}
-            disabled={botonBuscarDeshabilitado}
-            className={`px-gap-md py-2 rounded-lg font-label-lg text-label-lg uppercase tracking-wider mb-gap-md transition-colors ${
-              botonBuscarDeshabilitado ? "bg-surface-container-high text-on-surface-variant cursor-not-allowed" : "bg-surface-container-high text-on-surface hover:bg-surface-container-highest"
-            }`}
-          >
-            {buscando ? "Buscando..." : "Buscar participante"}
-          </button>
+          <Field label="Nombre del participante">
+            <Autocomplete
+              value={textoBusqueda}
+              onChange={(texto) => { setTextoBusqueda(texto); setParticipante(null); }}
+              onSelect={seleccionarParticipante}
+              buscar={buscarSugerencias}
+              placeholder="Escribe al menos 2 letras del nombre..."
+            />
+          </Field>
 
           {participante && (
             <>
