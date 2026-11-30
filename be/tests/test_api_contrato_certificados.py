@@ -1,5 +1,7 @@
 import pytest
 
+from App.Modulo_Cursos.models.usuario_model import Usuario
+from App.Modulo_Cursos.utils.security import hash_password
 from tests.helpers import crear_certificado, crear_trabajador_apto
 
 # Campos que lee la interfaz de ConsultaCertificado (CertificadoPublico en types/index.ts)
@@ -127,3 +129,60 @@ def test_descargar_publico_responde_el_mismo_404_si_el_documento_no_coincide_o_n
     assert documento_ajeno.status_code == 404
     assert documento_ajeno.json() == inexistente.json()
     assert documento_ajeno.json()["detail"]["error"] == "No existe un certificado con esos datos"
+
+
+def test_descargar_publico_entrega_un_pdf_aunque_el_trabajador_no_tenga_empresa_ni_instructor(
+    client, db_session, roles, tipo_cc, curso
+):
+    # Arrange: trabajador independiente (sin id_empresa) y sin ninguna inscripción
+    # (sin instructor que resolver vía Inscripcion/ProgramacionCurso)
+    trabajador = Usuario(
+        tipo_registro="trabajador", nombre="Independiente", apellido="3005",
+        id_tipo=tipo_cc.id_tipo, numero_identificacion=3005,
+        correo="independiente3005@test.com", password_hash=hash_password("123"),
+        id_rol=roles["Participante"].id_rol, id_empresa=None, estado_activo=True,
+    )
+    db_session.add(trabajador)
+    db_session.commit()
+    db_session.refresh(trabajador)
+    cert = crear_certificado(db_session, trabajador, curso, dias_para_vencer=30)
+
+    # Act
+    res = client.get(
+        f"/api/certificados/publico/{cert.id_certificado}/descargar",
+        params={"id_tipo": tipo_cc.id_tipo, "numero_identificacion": 3005},
+    )
+
+    # Assert: no revienta por falta de empresa/instructor, sigue generando el PDF con el QR
+    assert res.status_code == 200
+    assert res.content.startswith(b"%PDF")
+
+
+def test_verificar_por_codigo_devuelve_los_datos_publicos_del_certificado(
+    client, db_session, roles, tipo_cc, empresa_a, curso
+):
+    # Arrange: dos certificados distintos, para probar que busca por código y
+    # no solo devuelve "el primero que encuentre"
+    otro_trabajador = crear_trabajador_apto(db_session, roles, empresa_a, tipo_cc, numero=3006)
+    crear_certificado(db_session, otro_trabajador, curso, dias_para_vencer=30)
+
+    trabajador = crear_trabajador_apto(db_session, roles, empresa_a, tipo_cc, numero=3007)
+    cert = crear_certificado(db_session, trabajador, curso, dias_para_vencer=30)
+
+    # Act
+    res = client.get(f"/api/certificados/publico/verificar/{cert.codigo}")
+
+    # Assert: es el mismo contrato que _serializar_publico, pensado para el QR
+    assert res.status_code == 200
+    cuerpo = res.json()["data"]
+    assert cuerpo["codigo"] == cert.codigo
+    assert cuerpo["nombre_completo"] == "Trabajador 3007"
+    assert cuerpo["curso_nombre"] == "Trabajador Autorizado"
+    assert cuerpo["vigente"] is True
+
+
+def test_verificar_por_codigo_inexistente_responde_404(client):
+    res = client.get("/api/certificados/publico/verificar/CERT-NOEXISTE")
+
+    assert res.status_code == 404
+    assert res.json()["detail"]["error"] == "No existe un certificado con esos datos"

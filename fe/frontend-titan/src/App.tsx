@@ -13,6 +13,7 @@ import RequireRole from "./components/Layout/RequireRole";
 // Público y autenticación
 import LandingPage from "./features/publico/LandingPage";
 import ConsultaCertificado from "./features/publico/ConsultaCertificado";
+import VerificarCertificado from "./features/publico/VerificarCertificado";
 import LoginPage from "./features/auth/LoginPage";
 import OlvidePassword from "./features/auth/OlvidePassword";
 import CrearPassword from "./features/auth/CrearPassword";
@@ -72,6 +73,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/certificados" element={<ConsultaCertificado />} />
+        <Route path="/certificados/verificar/:codigo" element={<VerificarCertificado />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/olvide-password" element={<OlvidePassword />} />
         <Route path="/crear-password" element={<CrearPassword />} />
