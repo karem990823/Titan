@@ -13,7 +13,7 @@ const IMG_HERO =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCzy-LeGfWrbQaEjQIIiXU5dW7Av-RZxjzawthR8p9HbMMZeC-Ak3ggQ6uwzKMzgAMK73WmDLjA1zZ9oS6CUjTcj4gt7wBUxwfaSC2DwiGOyAq2FkOeRDpwqRsl5o0JNRrmf1ZsfNpUpsfd8jagvaPlgMpjJvEa5maIkRUWlxOkmHCbTVMk9JVBXhXMuHbG6oacRy3gGfsy3Ea66ObUXGqCbik-YdXWwJuZjHl7_-20BWgU5Oc1e3Ax";
 
 // Número de WhatsApp de TITAN-ES (código de país + número, sin + ni espacios)
-const WHATSAPP_NUMERO = "573001234567";
+const WHATSAPP_NUMERO = "573243650928";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent("Hola, quiero información sobre los cursos de TITAN-ES")}`;
 
 function WhatsAppIcon({ className = "w-5 h-5" }: { className?: string }) {
