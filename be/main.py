@@ -22,6 +22,7 @@ from App.Modulo_Cursos.routes import (
     indumentaria_routes,
     inspeccion_indumentaria_routes,
     inscripcion_routes,
+    iot_routes,
     metodo_pago_routes,
     pago_routes,
     pregunta_routes,
@@ -142,6 +143,7 @@ app.include_router(tipo_accidente_routes.router)
 app.include_router(reporte_routes.router)
 app.include_router(dashboard_routes.router)
 app.include_router(solicitud_contacto_routes.router)
+app.include_router(iot_routes.router)
 
 # 5. Ruta de bienvenida (opcional)
 @app.get("/")
