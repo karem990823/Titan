@@ -17,9 +17,9 @@ omit =
 [report]
 show_missing = true
 skip_covered = false
-# Cobertura real medida al cierre de la semana 8 (2026-11-27): 69.34%,
+# Cobertura real medida el día de la entrega (2026-11-30): 70.60%,
 # redondeada hacia abajo. No llega al 80% del plan del bootcamp (ver
 # docs/PRUEBAS/plan-de-pruebas.md para el detalle honesto de la brecha) pero
 # sube el umbral a lo que de verdad se alcanzó, sin inflarlo. Desde hoy no
 # puede bajar de este número.
-fail_under = 69
+fail_under = 70

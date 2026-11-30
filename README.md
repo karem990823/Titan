@@ -8,7 +8,7 @@ El sistema tiene una única página pública y tres roles con credenciales:
 
 | Quién | Acceso | Qué puede hacer |
 |---|---|---|
-| Participante / trabajador | Sin login, página pública (`/`) | Buscar por tipo + número de documento y descargar su certificado en PDF |
+| Participante / trabajador | Sin login, página pública (`/`) | Buscar por tipo + número de documento y descargar su certificado en PDF, con código QR de verificación pública |
 | Empresa (incluye independientes) | Login | Registrar sus trabajadores, subir sus documentos, inscribirlos en cursos, descargar sus certificados |
 | Instructor | Login | Programar cursos, calificar evaluaciones, ver resultados |
 | Administrador | Login | Todo lo anterior + gestión de cuentas, facturación e inventario |
@@ -152,9 +152,9 @@ cd fe/frontend-titan && pnpm test
 cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test
 ```
 
-358 pruebas automatizadas en total:
+361 pruebas automatizadas en total:
 
-- **Backend (232)**: 213 unitarias/API (reglas de negocio de inscripción, incidentes con su máquina de estados, documentos con detección de tipo real por contenido, facturación/pagos con cálculo de saldo, certificados de equipo generados desde la última inspección, evaluaciones que ocultan la respuesta correcta al presentarse, concurrencia, autenticación y seguridad, alertas de vencimiento, evento de sensor IoT simulado) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **69%**.
+- **Backend (235)**: 216 unitarias/API (reglas de negocio de inscripción, incidentes con su máquina de estados, documentos con detección de tipo real por contenido, facturación/pagos con cálculo de saldo, certificados de equipo generados desde la última inspección, evaluaciones que ocultan la respuesta correcta al presentarse, verificación pública de certificados por código QR, concurrencia, autenticación y seguridad, alertas de vencimiento, evento de sensor IoT simulado) + 19 de integración contra MySQL real (restricciones de columna, relaciones y FKs que SQLite no ejerce igual). Cobertura real: **70%**.
 - **Frontend (108)**: validaciones puras, componentes reutilizables (`Autocomplete`, `Pagination`, `ConfirmModal`, `Toast`, `Sidebar` con submenús y filtrado por rol, `RequireRole`), hooks (`usePaginacion`, `useAutoRefresh`), `AuthContext`, componentes con interacción real (`RegistrarTrabajador`, `CrearPassword`, `MisCertificados`, `ConsultaCertificado`, `OlvidePassword`) y el cliente HTTP con MSW. Cobertura real: **20%**.
 - **E2E (18)**: flujos completos en navegador — consulta pública de certificados, login de empresa, registro de trabajadores, y estados difíciles de provocar con el backend real simulados con `page.route` (caído, vacío, inválido).
 
