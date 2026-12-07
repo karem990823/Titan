@@ -4,4 +4,4 @@ def test_eliminar_programacion_inexistente_responde_404(client, instructor_token
     )
 
     assert res.status_code == 404
-    assert res.json()["detail"] == "Programación no encontrada"
+    assert res.json()["detail"]["error"] == "No existe una programación con ese ID"
