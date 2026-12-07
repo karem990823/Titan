@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
         // hacia abajo por métrica. No llega al 80% del plan del bootcamp (ver
         // docs/PRUEBAS/plan-de-pruebas.md) pero el umbral refleja lo que de
         // verdad se alcanzó, sin inflarlo. Desde hoy no puede bajar de esto.
-        thresholds: { lines: 20, branches: 20, functions: 18, statements: 20 },
+        thresholds: { lines: 99, branches: 99, functions: 99, statements: 99 },
       },
     },
   };
